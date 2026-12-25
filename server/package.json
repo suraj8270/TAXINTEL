@@ -1,0 +1,23 @@
+{
+  "name": "taxintel-server",
+  "version": "1.0.0",
+  "description": "TaxIntel Backend API - Indian Income Tax & GST Platform",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test src/tests/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "firebase-admin": "^14.6.0",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.4",
+    "morgan": "^1.12.1",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,319 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #141518;
+    background-image:
+      radial-gradient(ellipse 75% 55% at 12% 8%, rgba(255, 201, 40, 0.085), transparent 60%),
+      radial-gradient(ellipse 65% 50% at 88% 12%, rgba(99, 102, 241, 0.07), transparent 58%),
+      radial-gradient(ellipse 80% 60% at 50% 100%, rgba(16, 185, 129, 0.055), transparent 62%),
+      linear-gradient(160deg, #16171b 0%, #1c1d20 52%, #131417 100%);
+    background-attachment: fixed;
+    color: #F2F4F1;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Custom subtle dark scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #141517;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #3A3E46;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #FFC928;
+  }
+}
+
+@layer components {
+  /* Glossy dark glass surface card */
+  .gloss-card {
+    position: relative;
+    --mx: 50%;
+    --my: 50%;
+    background: linear-gradient(
+      145deg,
+      rgba(44, 47, 54, 0.72) 0%,
+      rgba(32, 34, 39, 0.82) 55%,
+      rgba(24, 26, 30, 0.9) 100%
+    );
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 14px 36px -14px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 0 rgba(0, 0, 0, 0.35);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+
+  .gloss-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.015) 32%,
+      transparent 55%
+    );
+  }
+
+  .gloss-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+    background: radial-gradient(
+      280px circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 214, 90, 0.1) 28%,
+      transparent 65%
+    );
+  }
+
+  .gloss-card[data-glow-active='true']::after {
+    opacity: 1;
+  }
+
+  .gloss-card:hover {
+    border-color: rgba(255, 201, 40, 0.34);
+    box-shadow:
+      0 18px 42px -14px rgba(0, 0, 0, 0.75),
+      0 0 26px -10px rgba(255, 201, 40, 0.24),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
+  }
+
+  /* Gold-accented glossy card */
+  .gloss-card-gold {
+    position: relative;
+    --mx: 50%;
+    --my: 50%;
+    background: linear-gradient(
+      145deg,
+      rgba(66, 56, 30, 0.5) 0%,
+      rgba(36, 35, 32, 0.86) 45%,
+      rgba(24, 25, 29, 0.92) 100%
+    );
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid rgba(255, 201, 40, 0.38);
+    box-shadow:
+      0 16px 40px -14px rgba(0, 0, 0, 0.7),
+      0 0 32px -12px rgba(255, 201, 40, 0.28),
+      inset 0 1px 0 0 rgba(255, 232, 150, 0.28),
+      inset 0 -1px 0 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .gloss-card-gold::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      125deg,
+      rgba(255, 224, 115, 0.12) 0%,
+      rgba(255, 255, 255, 0.03) 30%,
+      transparent 58%
+    );
+  }
+
+  .gloss-card-gold::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+    background: radial-gradient(
+      300px circle at var(--mx) var(--my),
+      rgba(255, 245, 200, 0.22) 0%,
+      rgba(255, 201, 40, 0.16) 32%,
+      transparent 68%
+    );
+  }
+
+  .gloss-card-gold[data-glow-active='true']::after {
+    opacity: 1;
+  }
+
+  /* Glossy sidebar & header chrome */
+  .gloss-chrome {
+    background: linear-gradient(
+      180deg,
+      rgba(36, 38, 44, 0.82) 0%,
+      rgba(25, 27, 31, 0.92) 100%
+    );
+    backdrop-filter: blur(20px) saturate(145%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+
+  /* Glossy primary sunshine button with subtle shine sweep */
+  .gloss-btn-primary {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #FFD859 0%, #FFC928 52%, #EAB308 100%);
+    color: #18191D;
+    font-weight: 700;
+    border: 1px solid rgba(255, 240, 178, 0.65);
+    box-shadow:
+      0 8px 20px -8px rgba(255, 201, 40, 0.65),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.6),
+      inset 0 -2px 4px rgba(146, 100, 0, 0.25);
+    transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+
+  .gloss-btn-primary::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(
+      105deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 100%
+    );
+    transform: skewX(-18deg);
+    transition: left 0.55s ease;
+    pointer-events: none;
+  }
+
+  .gloss-btn-primary:hover::after {
+    left: 140%;
+  }
+
+  .gloss-btn-primary:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+    box-shadow:
+      0 12px 26px -8px rgba(255, 201, 40, 0.8),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.72);
+  }
+
+  .gloss-btn-primary:active {
+    transform: translateY(0px);
+  }
+
+  /* Glossy secondary glass button */
+  .gloss-btn-secondary {
+    background: linear-gradient(
+      180deg,
+      rgba(54, 57, 65, 0.78) 0%,
+      rgba(32, 34, 40, 0.9) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 4px 14px -6px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease;
+  }
+
+  .gloss-btn-secondary:hover {
+    border-color: rgba(255, 201, 40, 0.48);
+    transform: translateY(-1px);
+  }
+
+  /* Glossy inputs */
+  .gloss-input {
+    background: linear-gradient(
+      180deg,
+      rgba(20, 21, 25, 0.92) 0%,
+      rgba(28, 30, 35, 0.86) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .gloss-input:focus {
+    outline: none;
+    border-color: rgba(255, 201, 40, 0.68);
+    box-shadow:
+      0 0 0 3px rgba(255, 201, 40, 0.14),
+      inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+}
+
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) rotate(-3deg) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) rotate(3deg) scale(1.06);
+    opacity: 0.8;
+  }
+}
+
+@keyframes snowFloat {
+  0% {
+    transform: translateY(-10px) translateX(0px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.6;
+  }
+  80% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(100vh) translateX(20px);
+    opacity: 0;
+  }
+}
+
+.animate-aurora {
+  animation: auroraDrift 14s ease-in-out infinite;
+}
+
+.animate-aurora-delayed {
+  animation: auroraDrift 18s ease-in-out infinite reverse;
+}
+
+/* Instant zero-lag glossy glass sheen following the cursor (no dot/ring) */
+.mouse-gloss-sheen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 440px;
+  height: 440px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 212, 84, 0.07) 26%,
+    rgba(255, 255, 255, 0.02) 48%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  will-change: transform;
+  transition: opacity 0.15s ease;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .mouse-gloss-sheen {
+    display: none;
+  }
+}

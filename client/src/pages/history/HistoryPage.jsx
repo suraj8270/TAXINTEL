@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import { History, Filter, Sparkles } from 'lucide-react';
+import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import AppShell from '../../components/layout/AppShell';
+import InfoTooltip from '../../components/common/InfoTooltip';
+import { paiseToINR } from '../../utils/formatCurrency';
+
+export default function HistoryPage() {
+  const { isAuthenticated, dbUser } = useAuth();
+  const [items, setItems] = useState([]);
+  const [taxYear, setTaxYear] = useState('all');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setLoading(true);
+    api
+      .get('/history', { params: { taxYear } })
+      .then(({ data }) => setItems(data.history || []))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
+  }, [isAuthenticated, taxYear]);
+
+  return (
+    <AppShell
+      pageTitle={
+        <>
+          Statutory Calculation History &amp; Audit Trail
+          <InfoTooltip
+            title="Calculation Audit Trail"
+            whatIsIt="Immutable log of saved Income Tax, Section 44ADA, Business 44AD/Sec 58, and Advance Tax simulations with CA verification status."
+            whereToGet="Automatically recorded whenever you run a calculation while signed in."
+          />
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <div className="rounded-2xl gloss-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <History className="w-5 h-5 text-sunshine" />
+            <div>
+              <h2 className="text-sm font-bold text-cloud">
+                {dbUser?.role === 'ca' ? 'All Client Computations' : 'Your Saved Computations'}
+              </h2>
+              <p className="text-xs text-cloud-muted">
+                Filter saved statutory computations by financial/tax year.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Filter className="w-3.5 h-3.5 text-cloud-muted" />
+            <select
+              value={taxYear}
+              onChange={(e) => setTaxYear(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-graphite border border-sunshine/50 text-xs font-semibold text-sunshine"
+            >
+              <option value="all">All Tax Years</option>
+              <option value="2026-27">TY 2026–27</option>
+              <option value="2025-26">FY 2025–26</option>
+              <option value="2024-25">FY 2024–25</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="rounded-2xl gloss-card p-6">
+          {loading ? (
+            <p className="text-xs font-mono text-cloud-muted text-center py-8">
+              Loading calculation history...
+            </p>
+          ) : items.length === 0 ? (
+            <div className="rounded-xl bg-graphite border border-dashed border-graphite-lighter p-10 text-center text-xs text-cloud-muted">
+              <Sparkles className="w-6 h-6 text-sunshine mx-auto mb-2" />
+              No saved calculations found for the selected filter.
+            </div>
+          ) : (
+            <div className="divide-y divide-graphite-lighter/70 text-xs">
+              {items.map((item) => {
+                const status = item.reviewStatus || 'pending';
+                const badgeClass =
+                  status === 'approved'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : status === 'rejected'
+                      ? 'bg-red-500/15 text-red-300 border-red-500/30'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+                return (
+                  <div
+                    key={item._id}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-cloud">{item.summary}</span>
+                        <span
+                          className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${badgeClass}`}
+                        >
+                          {status}
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-mono text-cloud-muted">
+                        Engine: {String(item.engineType || '').toUpperCase()} • Year: {item.taxYear}{' '}
+                        • {item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : ''}
+                      </p>
+                      {item.reviewRemarks && (
+                        <p className="text-[11px] text-sunshine">
+                          CA Remarks: {item.reviewRemarks}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="text-left sm:text-right font-mono shrink-0">
+                      <span className="block text-[10px] uppercase text-cloud-subtle">
+                        Net Tax / Liability
+                      </span>
+                      <span className="text-sm font-bold text-sunshine">
+                        {paiseToINR(item.netTaxPayablePaise || 0)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </AppShell>
+  );
+}
