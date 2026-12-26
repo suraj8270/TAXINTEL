@@ -6,11 +6,12 @@ import { computeStatutoryItcOffset } from '../engines/itcEngine.js';
 
 export async function getCaReviewQueue(req, res, next) {
   try {
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 || !req.user?._id) {
       return res.status(200).json({ success: true, items: [] });
     }
 
-    const records = await CalculationHistory.find({})
+    // Strict per-user privacy: every CA only sees their own personal computations & review state
+    const records = await CalculationHistory.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
       .limit(50)
       .populate('userId', 'fullName email role')
@@ -54,8 +55,8 @@ export async function submitCaReviewDecision(req, res, next) {
       return res.status(400).json({ success: false, message: 'Invalid review item ID.' });
     }
 
-    const updated = await CalculationHistory.findByIdAndUpdate(
-      targetId,
+    const updated = await CalculationHistory.findOneAndUpdate(
+      { _id: targetId, userId: req.user._id },
       {
         $set: {
           reviewStatus: status,
@@ -83,7 +84,8 @@ export async function listCalculationHistory(req, res, next) {
       return res.status(200).json({ success: true, history: [] });
     }
 
-    const query = req.user.role === 'ca' ? {} : { userId: req.user._id };
+    // Strict per-user privacy: every account only sees its own saved calculations
+    const query = { userId: req.user._id };
     if (req.query?.taxYear && req.query.taxYear !== 'all') {
       query.taxYear = req.query.taxYear;
     }
@@ -109,8 +111,8 @@ export async function getAuditReportSummary(req, res, next) {
       });
     }
 
-    const isCa = req.user.role === 'ca';
-    const userFilter = isCa ? {} : { userId: req.user._id };
+    // Strict per-user privacy: report summary aggregates only the logged-in user's records
+    const userFilter = { userId: req.user._id };
 
     const [totalCalculations, sales, purchases] = await Promise.all([
       CalculationHistory.countDocuments(userFilter),

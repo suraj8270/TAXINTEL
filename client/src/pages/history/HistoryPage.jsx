@@ -7,7 +7,7 @@ import InfoTooltip from '../../components/common/InfoTooltip';
 import { paiseToINR } from '../../utils/formatCurrency';
 
 export default function HistoryPage() {
-  const { isAuthenticated, dbUser } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [items, setItems] = useState([]);
   const [taxYear, setTaxYear] = useState('all');
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,7 @@ export default function HistoryPage() {
             <History className="w-5 h-5 text-sunshine" />
             <div>
               <h2 className="text-sm font-bold text-cloud">
-                {dbUser?.role === 'ca' ? 'All Client Computations' : 'Your Saved Computations'}
+                Your Saved Computations
               </h2>
               <p className="text-xs text-cloud-muted">
                 Filter saved statutory computations by Financial Year (Previous Year).

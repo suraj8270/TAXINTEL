@@ -264,10 +264,10 @@ export default function CaDashboardPage() {
               <ShieldCheck className="w-5 h-5 text-sunshine" />
               <div>
                 <h2 className="text-base font-bold text-cloud">
-                  Client Computations &amp; Vouchers Review
+                  Your Computations &amp; Vouchers Review
                 </h2>
                 <p className="text-xs text-cloud-muted">
-                  Approve or reject inline — your exact row stays highlighted and scroll position never resets.
+                  Private to your account — approve or reject inline without resetting scroll position.
                 </p>
               </div>
             </div>

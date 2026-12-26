@@ -9,7 +9,7 @@ import { paiseToINR } from '../../utils/formatCurrency';
 import { exportInvoicesToExcel } from '../../utils/invoiceExcel';
 
 export default function ReportsPage() {
-  const { isAuthenticated, dbUser } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { showToast } = useNotification();
 
   const [report, setReport] = useState({
@@ -102,7 +102,7 @@ export default function ReportsPage() {
             <FileSpreadsheet className="w-5 h-5 text-sunshine" />
             <div>
               <h2 className="text-sm font-bold text-cloud">
-                {dbUser?.role === 'ca' ? 'Practice-Wide Audit Summary' : 'Taxpayer Summary Report'}
+                Your Personal Audit Summary
               </h2>
               <p className="text-xs text-cloud-muted">
                 Export multi-sheet Excel workbooks sorted by invoice number, CSV logs, or print statements.
