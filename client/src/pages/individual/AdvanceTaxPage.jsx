@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CalendarClock, Sparkles, CheckCircle2 } from 'lucide-react';
-import api from '../../services/api';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
@@ -21,6 +21,8 @@ export default function AdvanceTaxPage() {
       estimatedAnnualTax: 240000,
       tdsTcsAlreadyPaid: 60000,
       isPresumptive: false,
+      isSeniorCitizen: false,
+      hasBusinessOrProfessionIncome: true,
       q1Paid: 0,
       q2Paid: 0,
       q3Paid: 0,
@@ -60,7 +62,7 @@ export default function AdvanceTaxPage() {
       showToast({
         type: 'error',
         title: 'Advance Tax Error',
-        message: err.response?.data?.message || 'Unable to compute advance tax schedule.',
+        message: getApiErrorMessage(err, 'Unable to compute advance tax schedule.'),
       });
     } finally {
       setLoading(false);
@@ -110,17 +112,33 @@ export default function AdvanceTaxPage() {
                 <option value="2024-25" className="bg-graphite text-cloud">FY 2024–25 (AY 2025–26)</option>
               </select>
             </div>
-            <div className="flex items-end pb-1.5">
-              <label className="inline-flex items-center gap-2 text-xs text-cloud-muted cursor-pointer">
+            <div className="flex flex-wrap items-center gap-4 pb-1.5 text-xs text-cloud-muted">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   {...register('isPresumptive')}
-                  className="rounded border-graphite-lighter bg-graphite text-sunshine"
+                  className="accent-sunshine"
                 />
                 <span>
                   44AD / 44ADA Presumptive
                   <InfoTooltip termKey="44ad" />
                 </span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  {...register('isSeniorCitizen')}
+                  className="accent-sunshine"
+                />
+                <span>Senior Citizen (60+)</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  {...register('hasBusinessOrProfessionIncome')}
+                  className="accent-sunshine"
+                />
+                <span>Has Business/Prof. Income</span>
               </label>
             </div>
           </div>
@@ -223,6 +241,12 @@ export default function AdvanceTaxPage() {
             </div>
           ) : (
             <>
+              {schedule.isExemptSenior && (
+                <div className="rounded-2xl bg-emerald-950/40 border border-emerald-500/40 p-4 text-xs text-emerald-200 font-semibold">
+                  Exempt from Advance Tax under Section 207(2): Resident senior citizen (60+) without business or profession income.
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="p-4 rounded-2xl bg-graphite-light border border-graphite-lighter">
                   <span className="text-[10px] uppercase text-cloud-subtle">

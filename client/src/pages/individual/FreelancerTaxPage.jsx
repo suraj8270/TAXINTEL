@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Briefcase, Sparkles, CheckCircle2, Plus, Trash2, Calculator } from 'lucide-react';
-import api from '../../services/api';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
@@ -87,7 +87,7 @@ export default function FreelancerTaxPage() {
       showToast({
         type: 'error',
         title: 'Calculation Error',
-        message: err.response?.data?.message || 'Unable to compute Section 44ADA tax.',
+        message: getApiErrorMessage(err, 'Unable to compute Section 44ADA tax.'),
       });
     } finally {
       setLoading(false);

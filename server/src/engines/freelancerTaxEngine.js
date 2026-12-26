@@ -98,13 +98,24 @@ export function calculateFreelancerTax(input = {}) {
     ? deemedProfitPaise
     : actualNetProfitPaise;
 
-  const newStdDeductionPaise = salaryIncomePaise > 0 ? config.newRegime.standardDeductionSalariedPaise : 0;
-  const oldStdDeductionPaise = salaryIncomePaise > 0 ? config.oldRegime.standardDeductionSalariedPaise : 0;
+  // Standard deduction u/s 16(ia) / Sec 19 applies ONLY against Salary income (capped at salary)
+  const newStdDeductionPaise =
+    salaryIncomePaise > 0
+      ? Math.min(salaryIncomePaise, config.newRegime.standardDeductionSalariedPaise)
+      : 0;
+  const oldStdDeductionPaise =
+    salaryIncomePaise > 0
+      ? Math.min(salaryIncomePaise, config.oldRegime.standardDeductionSalariedPaise)
+      : 0;
 
   const caps = config.oldRegime.deductionCapsPaise;
   const eligible80CPaise = Math.min(toPaise(input.section80C ?? 0), caps.section80C);
   const max80D = ageGroup === 'general' ? caps.section80DGeneral : caps.section80DSenior;
   const eligible80DPaise = Math.min(toPaise(input.section80D ?? 0), max80D);
+  const eligible80CCD1BPaise = Math.min(toPaise(input.nps80CCD1B ?? 0), caps.section80CCD1B);
+  const hpLossClaimedPaise = Math.max(0, -Math.max(-toPaise(200000), housePropertyPaise));
+  const remaining24BCapPaise = Math.max(0, toPaise(200000) - hpLossClaimedPaise);
+  const eligible24BPaise = Math.min(toPaise(input.homeLoanInterest24B ?? 0), remaining24BCapPaise);
   const otherOldDeductionsPaise = Array.isArray(input.otherDeductions)
     ? input.otherDeductions.reduce((s, r) => s + toPaise(r?.amount ?? 0), 0)
     : 0;
@@ -126,6 +137,8 @@ export function calculateFreelancerTax(input = {}) {
     standardDeductionPaise: oldStdDeductionPaise,
     eligible80CPaise,
     eligible80DPaise,
+    eligible80CCD1BPaise,
+    eligible24BPaise,
     otherOldDeductionsPaise,
   });
 
@@ -146,6 +159,8 @@ export function calculateFreelancerTax(input = {}) {
     standardDeductionPaise: oldStdDeductionPaise,
     eligible80CPaise,
     eligible80DPaise,
+    eligible80CCD1BPaise,
+    eligible24BPaise,
     otherOldDeductionsPaise,
   });
 

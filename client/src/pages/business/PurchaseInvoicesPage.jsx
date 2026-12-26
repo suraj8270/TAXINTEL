@@ -11,7 +11,7 @@ import {
   AlertTriangle,
   XCircle,
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
@@ -158,7 +158,7 @@ export default function PurchaseInvoicesPage() {
       showToast({
         type: 'error',
         title: 'Purchase Invoice Error',
-        message: err.response?.data?.message || 'Unable to record purchase invoice.',
+        message: getApiErrorMessage(err, 'Unable to record purchase invoice.'),
       });
     } finally {
       setSubmitting(false);
@@ -178,7 +178,7 @@ export default function PurchaseInvoicesPage() {
       showToast({
         type: 'error',
         title: 'Delete Failed',
-        message: err.response?.data?.message || 'Could not delete purchase voucher.',
+        message: getApiErrorMessage(err, 'Could not delete purchase voucher.'),
       });
     }
   };

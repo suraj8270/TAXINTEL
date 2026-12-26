@@ -13,7 +13,7 @@ import {
   Download,
   Clock,
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
 import { paiseToINR } from '../../utils/formatCurrency';
@@ -44,7 +44,7 @@ export default function CaDashboardPage() {
       showToast({
         type: 'error',
         title: 'CA Workspace Error',
-        message: err.response?.data?.message || 'Unable to load CA workspace data.',
+        message: getApiErrorMessage(err, 'Unable to load CA workspace data.'),
       });
     } finally {
       if (!silent) setLoading(false);
@@ -98,7 +98,7 @@ export default function CaDashboardPage() {
       showToast({
         type: 'error',
         title: 'Review Action Failed',
-        message: err.response?.data?.message || 'Could not record review decision.',
+        message: getApiErrorMessage(err, 'Could not record review decision.'),
       });
     } finally {
       setActingId('');

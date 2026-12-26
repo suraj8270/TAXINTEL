@@ -20,6 +20,7 @@ const MAX_FREE_GUEST_RUNS = 5;
 const GUEST_STORAGE_KEY = 'taxintel_guest_runs';
 const GOOGLE_REDIRECT_FLAG = 'taxintel_google_redirect_pending';
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export function AuthProvider({ children }) {
   const [firebaseUser, setFirebaseUser] = useState(null);

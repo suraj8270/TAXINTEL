@@ -148,6 +148,13 @@ export async function updateBusinessProfile(req, res, next) {
     if (b.gstin && !gstinCheck.valid) {
       return res.status(400).json({ success: false, message: gstinCheck.error });
     }
+    const normalizedPan = (b.pan || '').trim().toUpperCase();
+    if (normalizedPan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalizedPan)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid PAN format (expected 10 characters like ABCDE1234F).',
+      });
+    }
 
     if (mongoose.connection.readyState !== 1 || !req.user?._id) {
       return res.status(200).json({ success: true, profile: b });
@@ -161,7 +168,7 @@ export async function updateBusinessProfile(req, res, next) {
           legalName: b.legalName || 'TaxIntel Enterprise',
           tradeName: b.tradeName || '',
           gstin: gstinCheck.normalized,
-          pan: (b.pan || '').trim().toUpperCase(),
+          pan: normalizedPan,
           stateCode: b.stateCode || '29',
           entityType: b.entityType || 'proprietorship',
           turnoverCategory: b.turnoverCategory || 'msme_44ad',
@@ -294,6 +301,9 @@ export async function deleteSalesInvoice(req, res, next) {
   try {
     if (mongoose.connection.readyState !== 1 || !req.user?._id) {
       return res.status(200).json({ success: true });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid sales invoice ID.' });
     }
     const deleted = await SalesInvoice.findOneAndDelete({
       _id: req.params.id,
@@ -441,6 +451,9 @@ export async function deletePurchaseInvoice(req, res, next) {
     if (mongoose.connection.readyState !== 1 || !req.user?._id) {
       return res.status(200).json({ success: true });
     }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid purchase invoice ID.' });
+    }
     const deleted = await PurchaseInvoice.findOneAndDelete({
       _id: req.params.id,
       userId: req.user._id,
@@ -495,9 +508,9 @@ export async function calculateItcOffsetLedger(req, res, next) {
       outputIgstPaise: b.outputIgstPaise ?? toPaise(b.outputIgst || 0),
       outputCgstPaise: b.outputCgstPaise ?? toPaise(b.outputCgst || 0),
       outputSgstPaise: b.outputSgstPaise ?? toPaise(b.outputSgst || 0),
-      availableIgstItcPaise: b.inputIgstPaise ?? toPaise(b.inputIgst || 0),
-      availableCgstItcPaise: b.inputCgstPaise ?? toPaise(b.inputCgst || 0),
-      availableSgstItcPaise: b.inputSgstPaise ?? toPaise(b.inputSgst || 0),
+      availableIgstItcPaise: b.inputIgstPaise ?? b.availableIgstItcPaise ?? toPaise(b.inputIgst || 0),
+      availableCgstItcPaise: b.inputCgstPaise ?? b.availableCgstItcPaise ?? toPaise(b.inputCgst || 0),
+      availableSgstItcPaise: b.inputSgstPaise ?? b.availableSgstItcPaise ?? toPaise(b.inputSgst || 0),
     });
 
     res.status(200).json({ success: true, ledger: formatOffsetLedgerResponse(offset) });

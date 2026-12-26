@@ -26,6 +26,7 @@ export async function getCaReviewQueue(req, res, next) {
       summary: r.summary || 'Tax computation',
       amountPaise: r.netTaxPayablePaise ?? 0,
       reviewStatus: r.reviewStatus || 'pending',
+      reviewRemarks: r.reviewRemarks || '',
       referenceLabel: r.summary || String(r._id),
     }));
 
@@ -47,6 +48,10 @@ export async function submitCaReviewDecision(req, res, next) {
 
     if (mongoose.connection.readyState !== 1) {
       return res.status(200).json({ success: true, status });
+    }
+
+    if (!mongoose.isValidObjectId(targetId)) {
+      return res.status(400).json({ success: false, message: 'Invalid review item ID.' });
     }
 
     const updated = await CalculationHistory.findByIdAndUpdate(

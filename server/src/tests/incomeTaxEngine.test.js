@@ -73,3 +73,28 @@ test('Surcharge marginal relief triggers cleanly at ₹50,10,000 taxable income'
   assert.equal(result.newRegime.taxableIncomePaise, toPaise(5010000));
   assert.ok(result.newRegime.marginalReliefPaise > 0);
 });
+
+test('Standard deduction is capped at actual salary income (Sec 16(ia) / Sec 19)', () => {
+  const result = calculateIncomeTax({
+    salaryIncome: 20000,
+    businessIncome: 1200000,
+    employmentCategory: 'salaried',
+    residentialStatus: 'resident',
+  });
+
+  assert.equal(result.newRegime.standardDeductionPaise, toPaise(20000));
+  assert.equal(result.oldRegime.standardDeductionPaise, toPaise(20000));
+  assert.equal(result.newRegime.taxableIncomePaise, toPaise(1200000));
+});
+
+test('Surcharge marginal relief also triggers above ₹50L when special-rate capital gains exist', () => {
+  const result = calculateIncomeTax({
+    salaryIncome: 5060000, // - 75k std ded = 49,85,000 normal
+    stcg111A: 25000,       // total taxable = 50,10,000
+    employmentCategory: 'salaried',
+    residentialStatus: 'resident',
+  });
+
+  assert.equal(result.newRegime.taxableIncomePaise, toPaise(5010000));
+  assert.ok(result.newRegime.surchargeMarginalReliefPaise > 0);
+});

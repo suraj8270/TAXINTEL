@@ -1,7 +1,23 @@
 import { sortInvoicesByNumber } from './invoiceValidator';
 
+function stripControlChars(str) {
+  let out = '';
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (
+      code === 9 ||
+      code === 10 ||
+      code === 13 ||
+      code >= 32
+    ) {
+      out += str[i];
+    }
+  }
+  return out;
+}
+
 function xmlEscape(val) {
-  return String(val ?? '')
+  return stripControlChars(String(val ?? ''))
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

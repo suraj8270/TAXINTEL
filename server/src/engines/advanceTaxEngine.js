@@ -113,7 +113,7 @@ export function calculateAdvanceTaxSchedule(input = {}) {
 
   let interest234BPaise = 0;
   let interest234CPaise = 0;
-  const interest234CMonths = Math.max(1, Number(input.monthsDelayed234B ?? 3));
+  const interest234BMonths = Math.max(1, Number(input.monthsDelayed234B ?? 3));
 
   if (advanceTaxApplicable) {
     // Section 234B: triggered if total advance tax paid by Mar 31 < 90% of assessed tax
@@ -122,7 +122,7 @@ export function calculateAdvanceTaxSchedule(input = {}) {
       const shortfall234B = floorToHundredRupeesPaise(
         Math.max(0, netAdvanceTaxPayablePaise - totalPaidPaise)
       );
-      interest234BPaise = Math.round(shortfall234B * 0.01 * interest234CMonths);
+      interest234BPaise = Math.round(shortfall234B * 0.01 * interest234BMonths);
     }
 
     // Section 234C: quarterly deferment interest with statutory safe harbors (12% Q1, 36% Q2)

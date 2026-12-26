@@ -10,6 +10,18 @@ function getAllowedEmailsSet() {
   return list.length > 0 ? new Set(list.slice(0, 3)) : null;
 }
 
+function canAssignCaRole(email, currentRole = 'individual') {
+  if (currentRole === 'ca') return true;
+  const rawCaEmails = process.env.CA_ALLOWED_EMAILS || '';
+  const caAllowed = rawCaEmails
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const userEmail = String(email || '').trim().toLowerCase();
+  if (caAllowed.length > 0) return caAllowed.includes(userEmail);
+  return process.env.NODE_ENV !== 'production';
+}
+
 export async function syncUserProfile(req, res, next) {
   try {
     const decoded = req.firebaseUser || {};
@@ -36,7 +48,13 @@ export async function syncUserProfile(req, res, next) {
       req.body?.fullName ||
       (email ? email.split('@')[0].replace(/[._-]+/g, ' ') : 'Taxpayer');
 
-    const defaultRole = req.body?.role || 'individual';
+    const requestedRole = req.body?.role || 'individual';
+    const validRoles = ['individual', 'business', 'ca'];
+    let defaultRole = validRoles.includes(requestedRole) ? requestedRole : 'individual';
+    // Prevent privilege escalation to CA workspace during initial /auth/sync
+    if (defaultRole === 'ca' && !canAssignCaRole(email, 'individual')) {
+      defaultRole = 'individual';
+    }
 
     if (mongoose.connection.readyState !== 1) {
       return res.status(200).json({
@@ -143,25 +161,14 @@ export async function updateUserRole(req, res, next) {
       });
     }
 
-    if (role === 'ca') {
-      const rawCaEmails = process.env.CA_ALLOWED_EMAILS || '';
-      const caAllowed = rawCaEmails
-        .split(',')
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean);
-      const userEmail = String(req.user?.email || '').trim().toLowerCase();
-      if (caAllowed.length > 0 && !caAllowed.includes(userEmail)) {
-        return res.status(403).json({
-          success: false,
-          message: 'CA workspace access is restricted to authorized Chartered Accountant emails.',
-        });
-      }
-      if (process.env.NODE_ENV === 'production' && caAllowed.length === 0 && req.user?.role !== 'ca') {
-        return res.status(403).json({
-          success: false,
-          message: 'CA role self-assignment is disabled in production. Configure CA_ALLOWED_EMAILS.',
-        });
-      }
+    if (role === 'ca' && !canAssignCaRole(req.user?.email, req.user?.role)) {
+      const hasAllowlist = Boolean((process.env.CA_ALLOWED_EMAILS || '').trim());
+      return res.status(403).json({
+        success: false,
+        message: hasAllowlist
+          ? 'CA workspace access is restricted to authorized Chartered Accountant emails.'
+          : 'CA role self-assignment is disabled in production. Configure CA_ALLOWED_EMAILS.',
+      });
     }
 
     if (mongoose.connection.readyState !== 1) {

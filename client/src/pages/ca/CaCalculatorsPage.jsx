@@ -14,7 +14,7 @@ import {
   Sparkles,
   AlertTriangle,
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
 import InfoTooltip from '../../components/common/InfoTooltip';
@@ -276,7 +276,7 @@ export default function CaCalculatorsPage() {
       showToast({
         type: 'error',
         title: 'Calculation Error',
-        message: err.response?.data?.message || 'Unable to run simulation.',
+        message: getApiErrorMessage(err, 'Unable to run simulation.'),
       });
     } finally {
       setLoading(false);

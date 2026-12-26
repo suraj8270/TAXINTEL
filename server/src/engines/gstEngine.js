@@ -134,7 +134,11 @@ export function calculateGstLine({
     throw new Error(`Invalid place of supply state code: ${placeOfSupplyStateCode}`);
   }
 
-  const taxableValuePaise = toPaise(taxableValue);
+  const numTaxable = Number(taxableValue);
+  if (!Number.isFinite(numTaxable) || numTaxable < 0) {
+    throw new Error(`Invalid taxable value: ${taxableValue}. Must be a non-negative number.`);
+  }
+  const taxableValuePaise = toPaise(numTaxable);
   const totalGstPaise = percentOfPaise(taxableValuePaise, rate);
 
   // Under IGST Act Sec 7(5), supplies to or by an SEZ developer/unit are always Inter-State

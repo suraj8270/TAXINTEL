@@ -169,7 +169,7 @@ export function computeRegimeTax({
     percentOfPaise(specialCapGainsTaxPaise, capGainsSurchargeRate);
   let surchargeMarginalReliefPaise = 0;
 
-  if (surchargeRatePercent > 0 && specialCapGainsPaise === 0) {
+  if (surchargeRatePercent > 0) {
     let crossedThresholdPaise = 0;
     let prevBracketRate = 0;
     for (const bracket of config.surchargeBrackets) {
@@ -185,13 +185,26 @@ export function computeRegimeTax({
       }
     }
 
-    const { baseTaxPaise: taxAtThreshold } = computeProgressiveSlabTaxPaise(
-      crossedThresholdPaise,
+    // Approximate income split at threshold: preserve special-rate CG first up to threshold (15% surcharge cap)
+    const cgAtThreshold = Math.min(specialCapGainsPaise, crossedThresholdPaise);
+    const normalAtThreshold = Math.max(0, crossedThresholdPaise - cgAtThreshold);
+    const { baseTaxPaise: normalTaxAtThreshold } = computeProgressiveSlabTaxPaise(
+      normalAtThreshold,
       slabs
     );
-    const surchargeAtThreshold = percentOfPaise(taxAtThreshold, prevBracketRate);
+    const cgTaxAtThreshold =
+      specialCapGainsPaise > 0
+        ? Math.round((specialCapGainsTaxPaise * cgAtThreshold) / specialCapGainsPaise)
+        : 0;
+    const prevCgSurchargeRate = Math.min(prevBracketRate, 15);
+    const surchargeAtThreshold =
+      percentOfPaise(normalTaxAtThreshold, prevBracketRate) +
+      percentOfPaise(cgTaxAtThreshold, prevCgSurchargeRate);
     const maxTotalBeforeCess =
-      taxAtThreshold + surchargeAtThreshold + (taxableIncomePaise - crossedThresholdPaise);
+      normalTaxAtThreshold +
+      cgTaxAtThreshold +
+      surchargeAtThreshold +
+      (taxableIncomePaise - crossedThresholdPaise);
     const actualTotalBeforeCess = taxAfterRebatePaise + rawSurchargePaise;
 
     if (actualTotalBeforeCess > maxTotalBeforeCess) {
@@ -346,9 +359,14 @@ export function calculateIncomeTax(input = {}) {
   const grossTotalIncomePaise =
     preferredRegime === 'old' ? grossOldTotalIncomePaise : grossNewTotalIncomePaise;
 
+  // Standard deduction u/s 16(ia) / Sec 19 applies ONLY against Salary income (cannot exceed salary)
   const isSalaried = salaryPaise > 0 && employmentCategory !== 'business';
-  const newStdDeductionPaise = isSalaried ? config.newRegime.standardDeductionSalariedPaise : 0;
-  const oldStdDeductionPaise = isSalaried ? config.oldRegime.standardDeductionSalariedPaise : 0;
+  const newStdDeductionPaise = isSalaried
+    ? Math.min(salaryPaise, config.newRegime.standardDeductionSalariedPaise)
+    : 0;
+  const oldStdDeductionPaise = isSalaried
+    ? Math.min(salaryPaise, config.oldRegime.standardDeductionSalariedPaise)
+    : 0;
 
   // Old Regime HRA Exemption (City dropdown -> Rule 2A 50%/40%)
   const basicSalaryPaise =
