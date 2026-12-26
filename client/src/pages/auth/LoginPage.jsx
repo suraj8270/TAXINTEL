@@ -24,6 +24,12 @@ export default function LoginPage() {
   });
 
   const formatAuthError = (err) => {
+    if (err?.code === 'auth/popup-closed-by-user') {
+      return 'Google sign-in popup was closed before completing.';
+    }
+    if (err?.code === 'auth/unauthorized-domain') {
+      return 'This domain is not yet authorized in Firebase. Add your live domain under Firebase Console → Authentication → Settings → Authorized domains.';
+    }
     if (err?.message === 'Network Error' || err?.code === 'ERR_NETWORK') {
       return 'Cannot reach the TaxIntel backend server. Ensure the backend server is running and connected.';
     }
@@ -53,6 +59,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const syncedUser = await loginWithGoogle();
+      if (syncedUser?.redirecting) return;
       showToast({
         type: 'success',
         title: 'Google Sign-In Successful',

@@ -6,6 +6,8 @@ import {
   sendPasswordResetEmail,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   updateProfile,
   signOut,
 } from 'firebase/auth';
@@ -59,6 +61,20 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Handle Google redirect sign-in result if popup fallback was used
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user) {
+          setFirebaseUser(result.user);
+          await syncWithBackend(result.user, {
+            fullName: result.user.displayName || result.user.email?.split('@')[0] || 'Taxpayer',
+          });
+        }
+      })
+      .catch(() => {
+        // Ignore when no redirect flow is pending
+      });
+
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       if (!fbUser) {
@@ -107,24 +123,36 @@ export function AuthProvider({ children }) {
   };
 
   const loginWithGoogle = async () => {
-    const credential = await signInWithPopup(auth, googleProvider);
-    const signedInUser = credential.user;
-    setFirebaseUser(signedInUser);
-
     try {
-      return await syncWithBackend(signedInUser, {
-        fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
-      });
-    } catch {
-      const fallbackUser = {
-        _id: signedInUser.uid,
-        firebaseUid: signedInUser.uid,
-        email: signedInUser.email,
-        fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
-        role: 'individual',
-      };
-      setDbUser(fallbackUser);
-      return fallbackUser;
+      const credential = await signInWithPopup(auth, googleProvider);
+      const signedInUser = credential.user;
+      setFirebaseUser(signedInUser);
+
+      try {
+        return await syncWithBackend(signedInUser, {
+          fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
+        });
+      } catch {
+        const fallbackUser = {
+          _id: signedInUser.uid,
+          firebaseUid: signedInUser.uid,
+          email: signedInUser.email,
+          fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
+          role: 'individual',
+        };
+        setDbUser(fallbackUser);
+        return fallbackUser;
+      }
+    } catch (err) {
+      // Automatically fall back to redirect when browser blocks popups (mobile / strict browsers / in-app links)
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return { redirecting: true };
+      }
+      throw err;
     }
   };
 

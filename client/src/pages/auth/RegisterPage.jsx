@@ -52,7 +52,8 @@ export default function RegisterPage() {
     setErrorMsg('');
     setSubmitting(true);
     try {
-      await loginWithGoogle();
+      const result = await loginWithGoogle();
+      if (result?.redirecting) return;
       navigate('/select-workspace', { replace: true });
     } catch (err) {
       setErrorMsg(err?.message || 'Google sign-up failed.');
