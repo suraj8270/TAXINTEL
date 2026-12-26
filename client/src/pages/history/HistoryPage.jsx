@@ -8,8 +8,15 @@ import InfoTooltip from '../../components/common/InfoTooltip';
 import { paiseToINR } from '../../utils/formatCurrency';
 
 export default function HistoryPage() {
-  const { isAuthenticated, canAccessCa } = useAuth();
+  const { isAuthenticated, canAccessCa, dbUser } = useAuth();
   const { showToast } = useNotification();
+  const activeWorkspace = dbUser?.role || 'individual';
+  const workspaceLabel =
+    activeWorkspace === 'ca'
+      ? 'CA Portal'
+      : activeWorkspace === 'business'
+      ? 'Business'
+      : 'Individual';
   const [items, setItems] = useState([]);
   const [taxYear, setTaxYear] = useState('all');
   const [loading, setLoading] = useState(false);
@@ -46,11 +53,11 @@ export default function HistoryPage() {
     if (!isAuthenticated) return;
     setLoading(true);
     api
-      .get('/history', { params: { taxYear } })
+      .get('/history', { params: { taxYear, workspace: activeWorkspace } })
       .then(({ data }) => setItems(data.history || []))
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
-  }, [isAuthenticated, taxYear]);
+  }, [isAuthenticated, taxYear, activeWorkspace]);
 
   return (
     <AppShell
@@ -71,10 +78,10 @@ export default function HistoryPage() {
             <History className="w-5 h-5 text-sunshine" />
             <div>
               <h2 className="text-sm font-bold text-cloud">
-                Your Saved Computations
+                {workspaceLabel} Saved Computations
               </h2>
               <p className="text-xs text-cloud-muted">
-                Filter saved statutory computations by Financial Year (Previous Year).
+                Separate private history for your {workspaceLabel} workspace — filter by Financial Year.
               </p>
             </div>
           </div>
@@ -144,7 +151,7 @@ export default function HistoryPage() {
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      {canAccessCa && !inReview && (
+                      {canAccessCa && activeWorkspace === 'ca' && !inReview && (
                         <button
                           type="button"
                           disabled={submittingId === item._id}

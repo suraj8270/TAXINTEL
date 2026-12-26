@@ -13,6 +13,9 @@ export async function computeAndSaveIncomeTax(req, res, next) {
     if (mongoose.connection.readyState === 1 && req.user?._id) {
       await CalculationHistory.create({
         userId: req.user._id,
+        workspaceRole: ['individual', 'business', 'ca'].includes(req.body?.workspaceRole)
+          ? req.body.workspaceRole
+          : req.user.role || 'individual',
         engineType: 'income_tax',
         taxYear: calculation.taxYear || req.body?.taxYear || '2026-27',
         summary: `Income Tax (${calculation.taxYear || '2026-27'}) • Recommended: ${String(
@@ -40,6 +43,9 @@ export async function computeAndSaveFreelancerTax(req, res, next) {
     if (mongoose.connection.readyState === 1 && req.user?._id) {
       await CalculationHistory.create({
         userId: req.user._id,
+        workspaceRole: ['individual', 'business', 'ca'].includes(req.body?.workspaceRole)
+          ? req.body.workspaceRole
+          : req.user.role || 'individual',
         engineType: 'freelancer_44ada',
         taxYear: result.taxYear || req.body?.taxYear || '2026-27',
         summary: `Freelancer 44ADA (${result.taxYear || '2026-27'}) • Basis: ${String(
@@ -66,6 +72,9 @@ export async function computeAndSaveAdvanceTax(req, res, next) {
     if (mongoose.connection.readyState === 1 && req.user?._id) {
       await CalculationHistory.create({
         userId: req.user._id,
+        workspaceRole: ['individual', 'business', 'ca'].includes(req.body?.workspaceRole)
+          ? req.body.workspaceRole
+          : req.user.role || 'individual',
         engineType: 'advance_tax',
         taxYear: schedule.taxYear,
         summary: `Advance Tax (${schedule.taxYear}) • Net Liability: ${Math.round(
@@ -104,6 +113,7 @@ export async function getIndividualDashboard(req, res, next) {
 
     const items = await CalculationHistory.find({
       userId: req.user._id,
+      workspaceRole: 'individual',
       engineType: { $in: ['income_tax', 'freelancer_44ada', 'advance_tax'] },
     })
       .sort({ createdAt: -1 })

@@ -3,6 +3,12 @@ import mongoose from 'mongoose';
 const calculationHistorySchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    workspaceRole: {
+      type: String,
+      enum: ['individual', 'business', 'ca'],
+      default: 'individual',
+      index: true,
+    },
     engineType: {
       type: String,
       enum: ['income_tax', 'freelancer_44ada', 'business_44ad', 'advance_tax', 'gst_itc'],

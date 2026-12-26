@@ -528,6 +528,9 @@ export async function computeAndSaveBusinessIncomeTax(req, res, next) {
     if (mongoose.connection.readyState === 1 && req.user?._id) {
       await CalculationHistory.create({
         userId: req.user._id,
+        workspaceRole: ['individual', 'business', 'ca'].includes(req.body?.workspaceRole)
+          ? req.body.workspaceRole
+          : req.user.role || 'business',
         engineType: 'business_44ad',
         taxYear: result.taxYear || req.body?.taxYear || '2026-27',
         summary: `Business Sec 58 / 44AD (${result.taxYear || '2026-27'}) • Basis: ${String(

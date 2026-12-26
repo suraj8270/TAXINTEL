@@ -110,8 +110,13 @@ export async function listCalculationHistory(req, res, next) {
       return res.status(200).json({ success: true, history: [] });
     }
 
-    // Strict per-user privacy: every account only sees its own saved calculations
-    const query = { userId: req.user._id };
+    // Strict per-user AND per-workspace isolation so Individual, Business & CA histories stay separate
+    const requestedWs = String(req.query?.workspace || '').toLowerCase();
+    const activeWorkspace = ['individual', 'business', 'ca'].includes(requestedWs)
+      ? requestedWs
+      : req.user.role || 'individual';
+
+    const query = { userId: req.user._id, workspaceRole: activeWorkspace };
     if (req.query?.taxYear && req.query.taxYear !== 'all') {
       query.taxYear = req.query.taxYear;
     }
@@ -137,11 +142,15 @@ export async function getAuditReportSummary(req, res, next) {
       });
     }
 
-    // Strict per-user privacy: report summary aggregates only the logged-in user's records
+    // Strict per-user & per-workspace privacy for summary counts
+    const requestedWs = String(req.query?.workspace || '').toLowerCase();
+    const activeWorkspace = ['individual', 'business', 'ca'].includes(requestedWs)
+      ? requestedWs
+      : req.user.role || 'individual';
     const userFilter = { userId: req.user._id };
 
     const [totalCalculations, sales, purchases] = await Promise.all([
-      CalculationHistory.countDocuments(userFilter),
+      CalculationHistory.countDocuments({ ...userFilter, workspaceRole: activeWorkspace }),
       SalesInvoice.find(userFilter).lean(),
       PurchaseInvoice.find(userFilter).lean(),
     ]);

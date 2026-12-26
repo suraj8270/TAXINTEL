@@ -9,7 +9,14 @@ import { paiseToINR } from '../../utils/formatCurrency';
 import { exportInvoicesToExcel } from '../../utils/invoiceExcel';
 
 export default function ReportsPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, dbUser } = useAuth();
+  const activeWorkspace = dbUser?.role || 'individual';
+  const workspaceLabel =
+    activeWorkspace === 'ca'
+      ? 'CA Portal'
+      : activeWorkspace === 'business'
+      ? 'Business'
+      : 'Individual';
   const { showToast } = useNotification();
 
   const [report, setReport] = useState({
@@ -25,8 +32,8 @@ export default function ReportsPage() {
   useEffect(() => {
     if (!isAuthenticated) return;
     Promise.all([
-      api.get('/reports/summary'),
-      api.get('/history', { params: { taxYear: 'all' } }),
+      api.get('/reports/summary', { params: { workspace: activeWorkspace } }),
+      api.get('/history', { params: { taxYear: 'all', workspace: activeWorkspace } }),
       api.get('/business/sales-invoices').catch(() => ({ data: { invoices: [] } })),
       api.get('/business/purchase-invoices').catch(() => ({ data: { invoices: [] } })),
     ])
@@ -39,7 +46,7 @@ export default function ReportsPage() {
         setPurchaseInvoices(purRes.data?.invoices || []);
       })
       .catch(() => {});
-  }, [isAuthenticated]);
+  }, [isAuthenticated, activeWorkspace]);
 
   const handleExportExcelWorkbook = () => {
     exportInvoicesToExcel({
@@ -102,7 +109,7 @@ export default function ReportsPage() {
             <FileSpreadsheet className="w-5 h-5 text-sunshine" />
             <div>
               <h2 className="text-sm font-bold text-cloud">
-                Your Personal Audit Summary
+                {workspaceLabel} Audit Summary
               </h2>
               <p className="text-xs text-cloud-muted">
                 Export multi-sheet Excel workbooks sorted by invoice number, CSV logs, or print statements.
