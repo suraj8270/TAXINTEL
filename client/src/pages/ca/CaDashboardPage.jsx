@@ -25,7 +25,7 @@ export default function CaDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState('');
   const [lastReviewedId, setLastReviewedId] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'pending' | 'approved' | 'rejected'
+  const [statusFilter, setStatusFilter] = useState('pending'); // 'pending' | 'approved' | 'rejected' | 'all'
   const [searchQuery, setSearchQuery] = useState('');
   const [remarksMap, setRemarksMap] = useState({});
 
@@ -91,8 +91,8 @@ export default function CaDashboardPage() {
 
       showToast({
         type: 'success',
-        title: `Marked ${status === 'approved' ? 'Approved' : 'Rejected'}`,
-        message: `Updated in place — scroll position preserved.`,
+        title: `Moved to ${status === 'approved' ? 'Approved' : 'Rejected'}`,
+        message: `Removed from current queue and moved to the ${status === 'approved' ? 'Approved' : 'Rejected'} section.`,
       });
     } catch (err) {
       showToast({
@@ -159,6 +159,122 @@ export default function CaDashboardPage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  };
+
+  const renderQueueCard = (item) => {
+    const id = item._id || item.id;
+    const status = item.reviewStatus || item.status || 'pending';
+    const isBusy = actingId === id;
+    const wasJustReviewed = lastReviewedId === id;
+    const sender =
+      item.senderType ||
+      (item.category === 'freelancer_44ada'
+        ? 'Freelancer'
+        : item.category === 'business_44ad' || item.workspaceRole === 'business'
+        ? 'Business'
+        : item.workspaceRole === 'ca'
+        ? 'CA Portal'
+        : 'Individual');
+    const senderClass =
+      sender === 'Freelancer'
+        ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+        : sender === 'Business'
+        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+        : sender === 'CA Portal'
+        ? 'bg-sunshine/20 text-sunshine border-sunshine/40'
+        : 'bg-white/10 text-cloud border-white/20';
+
+    return (
+      <div
+        key={id}
+        className={`rounded-xl p-4 border transition flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs ${
+          wasJustReviewed
+            ? 'bg-sunshine/[0.06] border-sunshine/60 shadow-md shadow-sunshine/10'
+            : 'bg-black/25 border-white/[0.08] hover:border-white/20'
+        }`}
+      >
+        <div className="space-y-1 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-cloud">
+              {item.clientName || item.userEmail || 'Client Account'}
+            </span>
+            <span
+              className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded border font-semibold ${senderClass}`}
+            >
+              Sent by: {sender}
+            </span>
+            <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-black/40 border border-white/10 text-sunshine">
+              FY {item.taxYear || '2026-27'} • {item.category || item.itemType || 'filing'}
+            </span>
+            <span
+              className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded ${
+                status === 'approved'
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : status === 'rejected'
+                  ? 'bg-red-500/20 text-red-300'
+                  : 'bg-amber-500/20 text-amber-200'
+              }`}
+            >
+              {status}
+            </span>
+            {wasJustReviewed && (
+              <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-sunshine/20 text-sunshine">
+                Just Moved
+              </span>
+            )}
+          </div>
+          <p className="text-cloud-muted">
+            {item.summary || item.referenceLabel || 'Statutory tax computation'}
+          </p>
+          {typeof item.amountPaise === 'number' && (
+            <p className="font-mono text-cloud">
+              Amount / Liability: <strong className="text-sunshine">{paiseToINR(item.amountPaise)}</strong>
+            </p>
+          )}
+          {item.reviewRemarks && (
+            <p className="text-[11px] text-emerald-300/90 italic">
+              Remark: {item.reviewRemarks}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+          <input
+            type="text"
+            placeholder="Optional CA remark..."
+            value={remarksMap[id] || ''}
+            onChange={(e) =>
+              setRemarksMap((prev) => ({ ...prev, [id]: e.target.value }))
+            }
+            className="w-full sm:w-44 px-2.5 py-1.5 rounded-lg gloss-input text-[11px] text-cloud"
+          />
+          <div className="flex items-center gap-2">
+            {status !== 'approved' && (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => handleDecision(item, 'approved')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold hover:bg-emerald-500/30 transition disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {status === 'rejected' ? 'Move to Approved' : 'Approve'}
+              </button>
+            )}
+            {status !== 'rejected' && (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => handleDecision(item, 'rejected')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-semibold hover:bg-red-500/30 transition disabled:opacity-50"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                {status === 'approved' ? 'Move to Rejected' : 'Reject'}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -296,10 +412,10 @@ export default function CaDashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex flex-wrap rounded-xl p-1 bg-black/35 border border-white/10 gap-1">
               {[
-                { key: 'all', label: `All (${counts.total})` },
                 { key: 'pending', label: `Pending (${counts.pending})` },
                 { key: 'approved', label: `Approved (${counts.approved})` },
                 { key: 'rejected', label: `Rejected (${counts.rejected})` },
+                { key: 'all', label: `All (${counts.total})` },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -334,123 +450,36 @@ export default function CaDashboardPage() {
             </p>
           ) : filteredQueue.length === 0 ? (
             <div className="rounded-xl bg-black/25 border border-dashed border-white/15 p-10 text-center text-xs text-cloud-muted">
-              Review Queue is clean. Regular calculations stay in History — send an item from History only when you want to review/approve it.
+              {statusFilter === 'pending' && counts.total > 0
+                ? `No pending items left — all reviewed! Check Approved (${counts.approved}) or Rejected (${counts.rejected}).`
+                : statusFilter === 'approved'
+                ? 'No approved items yet.'
+                : statusFilter === 'rejected'
+                ? 'No rejected items yet.'
+                : 'Review Queue is clean. Regular calculations stay in History — send an item from History only when you want to review/approve it.'}
+            </div>
+          ) : statusFilter === 'all' ? (
+            <div className="space-y-6">
+              {[
+                { key: 'pending', title: 'Pending Review', color: 'text-amber-300', items: filteredQueue.filter((i) => (i.reviewStatus || i.status || 'pending') === 'pending') },
+                { key: 'approved', title: 'Approved', color: 'text-emerald-300', items: filteredQueue.filter((i) => (i.reviewStatus || i.status) === 'approved') },
+                { key: 'rejected', title: 'Rejected', color: 'text-red-300', items: filteredQueue.filter((i) => (i.reviewStatus || i.status) === 'rejected') },
+              ].map((section) =>
+                section.items.length === 0 ? null : (
+                  <div key={section.key} className="space-y-2.5">
+                    <h3 className={`text-xs font-mono uppercase font-bold tracking-wider ${section.color}`}>
+                      {section.title} ({section.items.length})
+                    </h3>
+                    <div className="space-y-2.5">
+                      {section.items.map(renderQueueCard)}
+                    </div>
+                  </div>
+                )
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
-              {filteredQueue.map((item) => {
-                const id = item._id || item.id;
-                const status = item.reviewStatus || item.status || 'pending';
-                const isBusy = actingId === id;
-                const wasJustReviewed = lastReviewedId === id;
-
-                return (
-                  <div
-                    key={id}
-                    className={`rounded-xl p-4 border transition flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs ${
-                      wasJustReviewed
-                        ? 'bg-sunshine/[0.06] border-sunshine/60 shadow-md shadow-sunshine/10'
-                        : 'bg-black/25 border-white/[0.08] hover:border-white/20'
-                    }`}
-                  >
-                    <div className="space-y-1 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-cloud">
-                          {item.clientName || item.userEmail || 'Client Account'}
-                        </span>
-                        {(() => {
-                          const sender =
-                            item.senderType ||
-                            (item.category === 'freelancer_44ada'
-                              ? 'Freelancer'
-                              : item.category === 'business_44ad' || item.workspaceRole === 'business'
-                              ? 'Business'
-                              : item.workspaceRole === 'ca'
-                              ? 'CA Portal'
-                              : 'Individual');
-                          const senderClass =
-                            sender === 'Freelancer'
-                              ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
-                              : sender === 'Business'
-                              ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
-                              : sender === 'CA Portal'
-                              ? 'bg-sunshine/20 text-sunshine border-sunshine/40'
-                              : 'bg-white/10 text-cloud border-white/20';
-                          return (
-                            <span
-                              className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded border font-semibold ${senderClass}`}
-                            >
-                              Sent by: {sender}
-                            </span>
-                          );
-                        })()}
-                        <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-black/40 border border-white/10 text-sunshine">
-                          FY {item.taxYear || '2026-27'} • {item.category || item.itemType || 'filing'}
-                        </span>
-                        <span
-                          className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded ${
-                            status === 'approved'
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : status === 'rejected'
-                              ? 'bg-red-500/20 text-red-300'
-                              : 'bg-amber-500/20 text-amber-200'
-                          }`}
-                        >
-                          {status}
-                        </span>
-                        {wasJustReviewed && (
-                          <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-sunshine/20 text-sunshine">
-                            Just Updated
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-cloud-muted">
-                        {item.summary || item.referenceLabel || 'Statutory tax computation'}
-                      </p>
-                      {typeof item.amountPaise === 'number' && (
-                        <p className="font-mono text-cloud">
-                          Amount / Liability: <strong className="text-sunshine">{paiseToINR(item.amountPaise)}</strong>
-                        </p>
-                      )}
-                      {item.reviewRemarks && (
-                        <p className="text-[11px] text-emerald-300/90 italic">
-                          Remark: {item.reviewRemarks}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
-                      <input
-                        type="text"
-                        placeholder="Optional CA remark..."
-                        value={remarksMap[id] || ''}
-                        onChange={(e) =>
-                          setRemarksMap((prev) => ({ ...prev, [id]: e.target.value }))
-                        }
-                        className="w-full sm:w-44 px-2.5 py-1.5 rounded-lg gloss-input text-[11px] text-cloud"
-                      />
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleDecision(item, 'approved')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold hover:bg-emerald-500/30 transition disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleDecision(item, 'rejected')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-semibold hover:bg-red-500/30 transition disabled:opacity-50"
-                        >
-                          <XCircle className="w-3.5 h-3.5" /> Reject
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {filteredQueue.map(renderQueueCard)}
             </div>
           )}
         </div>
