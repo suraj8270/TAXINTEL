@@ -151,7 +151,7 @@ export default function HistoryPage() {
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      {canAccessCa && activeWorkspace === 'ca' && !inReview && (
+                      {canAccessCa && !inReview && (
                         <button
                           type="button"
                           disabled={submittingId === item._id}

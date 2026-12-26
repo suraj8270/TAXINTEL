@@ -128,6 +128,7 @@ export default function CaDashboardPage() {
       return (
         String(item.clientName || '').toLowerCase().includes(q) ||
         String(item.userEmail || '').toLowerCase().includes(q) ||
+        String(item.senderType || '').toLowerCase().includes(q) ||
         String(item.summary || '').toLowerCase().includes(q) ||
         String(item.category || '').toLowerCase().includes(q) ||
         String(item.taxYear || '').toLowerCase().includes(q)
@@ -136,10 +137,11 @@ export default function CaDashboardPage() {
   }, [queue, statusFilter, searchQuery]);
 
   const handleExportQueueCsv = () => {
-    const headers = ['Client', 'Email', 'Financial Year', 'Category', 'Summary', 'Liability (INR)', 'Status', 'Remarks'];
+    const headers = ['Client', 'Email', 'Sent By', 'Financial Year', 'Category', 'Summary', 'Liability (INR)', 'Status', 'Remarks'];
     const rows = filteredQueue.map((r) => [
       `"${String(r.clientName || '').replace(/"/g, '""')}"`,
       `"${String(r.userEmail || '').replace(/"/g, '""')}"`,
+      `"${String(r.senderType || r.workspaceRole || 'Individual').replace(/"/g, '""')}"`,
       r.taxYear || '',
       r.category || '',
       `"${String(r.summary || '').replace(/"/g, '""')}"`,
@@ -318,7 +320,7 @@ export default function CaDashboardPage() {
               <Search className="w-3.5 h-3.5 text-cloud-subtle absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search client, FY, engine..."
+                placeholder="Search Freelancer, Business, FY..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 rounded-xl gloss-input text-xs text-cloud"
@@ -356,6 +358,32 @@ export default function CaDashboardPage() {
                         <span className="font-bold text-cloud">
                           {item.clientName || item.userEmail || 'Client Account'}
                         </span>
+                        {(() => {
+                          const sender =
+                            item.senderType ||
+                            (item.category === 'freelancer_44ada'
+                              ? 'Freelancer'
+                              : item.category === 'business_44ad' || item.workspaceRole === 'business'
+                              ? 'Business'
+                              : item.workspaceRole === 'ca'
+                              ? 'CA Portal'
+                              : 'Individual');
+                          const senderClass =
+                            sender === 'Freelancer'
+                              ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+                              : sender === 'Business'
+                              ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                              : sender === 'CA Portal'
+                              ? 'bg-sunshine/20 text-sunshine border-sunshine/40'
+                              : 'bg-white/10 text-cloud border-white/20';
+                          return (
+                            <span
+                              className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded border font-semibold ${senderClass}`}
+                            >
+                              Sent by: {sender}
+                            </span>
+                          );
+                        })()}
                         <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-black/40 border border-white/10 text-sunshine">
                           FY {item.taxYear || '2026-27'} • {item.category || item.itemType || 'filing'}
                         </span>

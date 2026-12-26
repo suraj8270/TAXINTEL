@@ -4,6 +4,15 @@ import SalesInvoice from '../models/SalesInvoice.js';
 import PurchaseInvoice from '../models/PurchaseInvoice.js';
 import { computeStatutoryItcOffset } from '../engines/itcEngine.js';
 
+function resolveSenderType(record) {
+  const engine = String(record?.engineType || '').toLowerCase();
+  const ws = String(record?.workspaceRole || '').toLowerCase();
+  if (engine === 'freelancer_44ada') return 'Freelancer';
+  if (engine === 'business_44ad' || engine === 'gst_itc' || ws === 'business') return 'Business';
+  if (ws === 'ca') return 'CA Portal';
+  return 'Individual';
+}
+
 export async function getCaReviewQueue(req, res, next) {
   try {
     if (mongoose.connection.readyState !== 1 || !req.user?._id) {
@@ -25,6 +34,8 @@ export async function getCaReviewQueue(req, res, next) {
       itemType: 'calculation',
       clientName: r.userId?.fullName || 'Client Taxpayer',
       userEmail: r.userId?.email || '',
+      workspaceRole: r.workspaceRole || 'individual',
+      senderType: resolveSenderType(r),
       taxYear: r.taxYear || '2026-27',
       category: r.engineType || 'income_tax',
       summary: r.summary || 'Tax computation',
