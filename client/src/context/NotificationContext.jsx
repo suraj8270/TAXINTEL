@@ -13,7 +13,15 @@ export function NotificationProvider({ children }) {
   const showToast = useCallback(
     ({ type = 'info', title, message, duration = 4500 }) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev, { id, type, title, message }]);
+      setToasts((prev) => {
+        const isDuplicate = prev.some(
+          (t) => t.type === type && t.title === title && t.message === message
+        );
+        if (isDuplicate) {
+          return prev;
+        }
+        return [...prev.slice(-3), { id, type, title, message }];
+      });
       if (duration > 0) {
         setTimeout(() => removeToast(id), duration);
       }

@@ -8,7 +8,7 @@ import {
   Scale,
   Layers,
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import InfoTooltip from '../common/InfoTooltip';
@@ -120,7 +120,7 @@ export default function IncomeTaxCalculatorPanel({
       showToast({
         type: 'error',
         title: 'Calculation Error',
-        message: err.response?.data?.message || 'Unable to compute income tax.',
+        message: getApiErrorMessage(err, 'Unable to compute income tax.'),
       });
     } finally {
       setLoading(false);
