@@ -47,7 +47,7 @@ export default function CaDashboardPage() {
 
       const [queueRes, reportRes, inboxRes] = await Promise.all([
         api.get('/ca/queue'),
-        api.get('/reports/summary').catch(() => ({ data: null })),
+        api.get('/reports/summary', { params: { workspace: 'ca' } }).catch(() => ({ data: null })),
         api.get('/ca-requests/inbox').catch(() => ({ data: { requests: [] } })),
       ]);
       setQueue(queueRes.data?.items || queueRes.data?.queue || []);
@@ -62,7 +62,7 @@ export default function CaDashboardPage() {
           await api.put('/auth/role', { role: 'ca' });
           const [queueRes, reportRes, inboxRes] = await Promise.all([
             api.get('/ca/queue'),
-            api.get('/reports/summary').catch(() => ({ data: null })),
+            api.get('/reports/summary', { params: { workspace: 'ca' } }).catch(() => ({ data: null })),
             api.get('/ca-requests/inbox').catch(() => ({ data: { requests: [] } })),
           ]);
           setQueue(queueRes.data?.items || queueRes.data?.queue || []);
@@ -101,6 +101,7 @@ export default function CaDashboardPage() {
 
     setActingId(id);
     try {
+      if (typeof waitForRoleSync === 'function') await waitForRoleSync();
       await api.post('/ca/review', {
         targetId: id,
         itemType: item.itemType || 'calculation',
@@ -209,6 +210,7 @@ export default function CaDashboardPage() {
 
     setReplyingId(id);
     try {
+      if (typeof waitForRoleSync === 'function') await waitForRoleSync();
       const { data } = await api.post(`/ca-requests/${id}/respond`, {
         status,
         reply: replyText || reqItem.caReply || '',

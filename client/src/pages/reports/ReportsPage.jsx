@@ -9,7 +9,7 @@ import { paiseToINR } from '../../utils/formatCurrency';
 import { exportInvoicesToExcel } from '../../utils/invoiceExcel';
 
 export default function ReportsPage() {
-  const { isAuthenticated, dbUser } = useAuth();
+  const { isAuthenticated, dbUser, waitForRoleSync } = useAuth();
   const activeWorkspace = dbUser?.role || 'individual';
   const workspaceLabel =
     activeWorkspace === 'ca'
@@ -31,13 +31,18 @@ export default function ReportsPage() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    Promise.all([
-      api.get('/reports/summary', { params: { workspace: activeWorkspace } }),
-      api.get('/history', { params: { taxYear: 'all', workspace: activeWorkspace } }),
-      api.get('/business/sales-invoices').catch(() => ({ data: { invoices: [] } })),
-      api.get('/business/purchase-invoices').catch(() => ({ data: { invoices: [] } })),
-    ])
+    let active = true;
+    Promise.resolve(typeof waitForRoleSync === 'function' ? waitForRoleSync() : null)
+      .then(() =>
+        Promise.all([
+          api.get('/reports/summary', { params: { workspace: activeWorkspace } }),
+          api.get('/history', { params: { taxYear: 'all', workspace: activeWorkspace } }),
+          api.get('/business/sales-invoices').catch(() => ({ data: { invoices: [] } })),
+          api.get('/business/purchase-invoices').catch(() => ({ data: { invoices: [] } })),
+        ])
+      )
       .then(([repRes, histRes, salesRes, purRes]) => {
+        if (!active) return;
         if (repRes.data?.report) {
           setReport(repRes.data.report);
         }
@@ -46,7 +51,10 @@ export default function ReportsPage() {
         setPurchaseInvoices(purRes.data?.invoices || []);
       })
       .catch(() => {});
-  }, [isAuthenticated, activeWorkspace]);
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, activeWorkspace, waitForRoleSync]);
 
   const handleExportExcelWorkbook = () => {
     exportInvoicesToExcel({

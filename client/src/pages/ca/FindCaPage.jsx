@@ -178,7 +178,12 @@ export default function FindCaPage() {
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-cloud truncate">{ca.fullName}</p>
+                            <p className="text-sm font-bold text-cloud truncate">
+                              {ca.fullName}
+                              {ca.isSelf && (
+                                <span className="ml-1.5 text-[10px] font-mono text-sunshine">(You)</span>
+                              )}
+                            </p>
                             <p className="text-[11px] font-mono text-cloud-subtle truncate">
                               {ca.email}
                             </p>

@@ -74,6 +74,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const inFlightSyncRef = useRef(new Map());
   const roleSyncPromiseRef = useRef(Promise.resolve());
+  const roleEpochRef = useRef(0);
 
   const setDbUser = useCallback((nextUser) => {
     setDbUserState((prev) => {
@@ -104,6 +105,8 @@ export function AuthProvider({ children }) {
       return inFlightSyncRef.current.get(cacheKey);
     }
 
+    const startedEpoch = roleEpochRef.current;
+
     const promise = (async () => {
       const token = await fbUser.getIdToken();
       const { data } = await api.post(
@@ -120,7 +123,13 @@ export function AuthProvider({ children }) {
       );
 
       if (data?.user) {
-        setDbUser(data.user);
+        // Never let a stale /auth/sync overwrite a newer optimistic workspace switch
+        setDbUser((prev) => {
+          if (roleEpochRef.current !== startedEpoch && prev?.role) {
+            return { ...data.user, role: prev.role };
+          }
+          return data.user;
+        });
         return data.user;
       }
 
@@ -326,18 +335,24 @@ export function AuthProvider({ children }) {
       role,
     };
 
-    // Optimistic instant workspace switch (0ms feel); track promise so role-guarded views can wait cleanly
+    // Optimistic instant workspace switch (0ms feel); chain after any in-flight /auth/sync so new users never hit 404
+    roleEpochRef.current += 1;
+    const myEpoch = roleEpochRef.current;
     setDbUser(optimisticUser);
 
-    const rolePromise = api
-      .put('/auth/role', { role })
+    const pendingSyncs = Array.from(inFlightSyncRef.current.values());
+    const rolePromise = (pendingSyncs.length ? Promise.allSettled(pendingSyncs) : Promise.resolve())
+      .then(() => api.put('/auth/role', { role }))
       .then(({ data }) => {
-        if (data?.user) {
+        if (data?.user && roleEpochRef.current === myEpoch) {
           setDbUser((cur) => ({ ...cur, ...data.user, role: cur?.role || role }));
         }
       })
       .catch((err) => {
-        if (err?.response?.status === 403 || err?.response?.status === 400) {
+        if (
+          roleEpochRef.current === myEpoch &&
+          (err?.response?.status === 403 || err?.response?.status === 400)
+        ) {
           if (previousUser) setDbUser(previousUser);
         }
       })

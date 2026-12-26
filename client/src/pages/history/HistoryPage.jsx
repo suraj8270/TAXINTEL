@@ -8,7 +8,7 @@ import InfoTooltip from '../../components/common/InfoTooltip';
 import { paiseToINR } from '../../utils/formatCurrency';
 
 export default function HistoryPage() {
-  const { isAuthenticated, canAccessCa, dbUser } = useAuth();
+  const { isAuthenticated, canAccessCa, dbUser, waitForRoleSync } = useAuth();
   const { showToast } = useNotification();
   const activeWorkspace = dbUser?.role || 'individual';
   const workspaceLabel =
@@ -51,13 +51,23 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
+    let active = true;
     setLoading(true);
-    api
-      .get('/history', { params: { taxYear, workspace: activeWorkspace } })
-      .then(({ data }) => setItems(data.history || []))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  }, [isAuthenticated, taxYear, activeWorkspace]);
+    Promise.resolve(typeof waitForRoleSync === 'function' ? waitForRoleSync() : null)
+      .then(() => api.get('/history', { params: { taxYear, workspace: activeWorkspace } }))
+      .then(({ data }) => {
+        if (active) setItems(data.history || []);
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, taxYear, activeWorkspace, waitForRoleSync]);
 
   return (
     <AppShell
