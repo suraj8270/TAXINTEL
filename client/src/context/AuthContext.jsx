@@ -18,6 +18,7 @@ const AuthContext = createContext(null);
 
 const MAX_FREE_GUEST_RUNS = 5;
 const GUEST_STORAGE_KEY = 'taxintel_guest_runs';
+const GOOGLE_REDIRECT_FLAG = 'taxintel_google_redirect_pending';
 const googleProvider = new GoogleAuthProvider();
 
 export function AuthProvider({ children }) {
@@ -76,7 +77,25 @@ export function AuthProvider({ children }) {
     // Handle Google redirect sign-in result if popup fallback was used
     getRedirectResult(auth)
       .then(async (result) => {
-        if (!active || !result?.user) return;
+        if (!active) return;
+
+        let hadPendingRedirect = false;
+        try {
+          hadPendingRedirect = sessionStorage.getItem(GOOGLE_REDIRECT_FLAG) === '1';
+          if (hadPendingRedirect) sessionStorage.removeItem(GOOGLE_REDIRECT_FLAG);
+        } catch {
+          // Ignore storage errors
+        }
+
+        if (!result?.user) {
+          if (hadPendingRedirect && !auth.currentUser) {
+            setAuthError(
+              'Your browser blocked cross-site storage during Google redirect sign-in (common in Edge/Safari). Allow pop-ups for this site in the address bar and click Continue with Google again, or sign in with Email & Password.'
+            );
+          }
+          return;
+        }
+
         setAuthError('');
         setFirebaseUser(result.user);
         try {
@@ -90,6 +109,11 @@ export function AuthProvider({ children }) {
         }
       })
       .catch((err) => {
+        try {
+          sessionStorage.removeItem(GOOGLE_REDIRECT_FLAG);
+        } catch {
+          // Ignore storage errors
+        }
         if (active && err?.code && err.code !== 'auth/no-auth-event') {
           setAuthError(err.message || 'Google redirect sign-in failed.');
         }
@@ -167,6 +191,11 @@ export function AuthProvider({ children }) {
         err?.code === 'auth/popup-blocked' ||
         err?.code === 'auth/operation-not-supported-in-this-environment'
       ) {
+        try {
+          sessionStorage.setItem(GOOGLE_REDIRECT_FLAG, '1');
+        } catch {
+          // Ignore storage errors
+        }
         await signInWithRedirect(auth, googleProvider);
         return { redirecting: true };
       }
