@@ -151,14 +151,19 @@ export default function AppShell({ pageTitle, children }) {
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
                   isActive || (item.to === '/dashboard' && pathname === '/')
-                    ? 'gloss-btn-primary text-graphite font-bold'
-                    : 'text-cloud-muted hover:bg-white/[0.06] hover:text-cloud'
+                    ? 'gloss-btn-primary text-graphite font-bold shadow-lg shadow-sunshine/25'
+                    : 'text-cloud-muted hover:bg-white/[0.07] hover:text-cloud hover:translate-x-0.5'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {(isActive || (item.to === '/dashboard' && pathname === '/')) && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-graphite/70 shrink-0" />
+                )}
               </Link>
             );
           })}
@@ -294,7 +299,7 @@ export default function AppShell({ pageTitle, children }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main key={pathname} className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto page-fade-in">
           <GuestQuotaBanner />
           {children}
         </main>

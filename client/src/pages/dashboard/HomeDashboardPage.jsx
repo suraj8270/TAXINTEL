@@ -154,7 +154,7 @@ export default function HomeDashboardPage() {
           <div className="grid grid-cols-2 gap-3 shrink-0 w-full xl:w-80 text-xs">
             <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 hover:border-sunshine/40 transition">
               <span className="text-[9px] font-mono uppercase text-cloud-subtle block">Zero-Tax (New)</span>
-              <span className="text-lg font-extrabold font-mono text-sunshine">₹12.75L</span>
+              <span className="text-lg font-extrabold font-mono text-sunshine ai-kpi-glow">₹12.75L</span>
               <span className="text-[10px] text-cloud-muted block">Salaried gross cap</span>
             </div>
             <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 hover:border-emerald-400/40 transition">
@@ -194,7 +194,7 @@ export default function HomeDashboardPage() {
                 whereToGet="Salaried taxpayers also claim the ₹75,000 standard deduction, making gross salary up to ₹12,75,000 effectively tax-free."
               />
             </span>
-            <p className="text-2xl font-bold font-mono text-sunshine mt-1">₹12,00,000</p>
+            <p className="text-2xl font-bold font-mono text-sunshine ai-kpi-glow mt-1">₹12,00,000</p>
             <p className="text-[11px] text-cloud-muted mt-1">₹12.75L gross for salaried (New)</p>
           </div>
 

@@ -4,17 +4,24 @@
 
 @layer base {
   body {
-    background-color: #0E1014;
+    background-color: #0B0D11;
     background-image:
-      radial-gradient(ellipse 68% 48% at 12% 0%, rgba(255, 201, 40, 0.13), transparent 58%),
-      radial-gradient(ellipse 58% 44% at 88% 8%, rgba(99, 102, 241, 0.12), transparent 56%),
-      radial-gradient(ellipse 60% 48% at 78% 88%, rgba(16, 185, 129, 0.085), transparent 60%),
-      radial-gradient(ellipse 65% 50% at 15% 92%, rgba(255, 180, 30, 0.06), transparent 60%),
-      linear-gradient(160deg, #12141a 0%, #0f1116 52%, #0a0b0e 100%);
+      radial-gradient(ellipse 72% 52% at 10% -4%, rgba(255, 201, 40, 0.16), transparent 58%),
+      radial-gradient(ellipse 62% 48% at 92% 4%, rgba(99, 102, 241, 0.15), transparent 56%),
+      radial-gradient(ellipse 58% 50% at 80% 92%, rgba(16, 185, 129, 0.1), transparent 60%),
+      radial-gradient(ellipse 64% 48% at 14% 94%, rgba(251, 191, 36, 0.08), transparent 60%),
+      linear-gradient(160deg, #11141c 0%, #0d1016 50%, #08090c 100%);
     background-attachment: fixed;
     color: #F4F5F3;
     font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+  }
+
+  ::selection {
+    background: rgba(255, 201, 40, 0.32);
+    color: #FFFBEB;
   }
 
   /* Subtle futuristic dot-matrix depth grid behind the app */
@@ -58,18 +65,18 @@
     --mx: 50%;
     --my: 50%;
     background: linear-gradient(
-      145deg,
-      rgba(38, 42, 52, 0.72) 0%,
-      rgba(22, 25, 31, 0.84) 55%,
-      rgba(15, 17, 22, 0.92) 100%
+      148deg,
+      rgba(40, 45, 58, 0.72) 0%,
+      rgba(20, 23, 30, 0.86) 54%,
+      rgba(13, 15, 20, 0.94) 100%
     );
-    backdrop-filter: blur(22px) saturate(155%);
-    -webkit-backdrop-filter: blur(22px) saturate(155%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
     box-shadow:
-      0 18px 42px -18px rgba(0, 0, 0, 0.8),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
-      inset 0 -1px 0 0 rgba(0, 0, 0, 0.45);
+      0 20px 44px -18px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 0 rgba(0, 0, 0, 0.5);
     transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -121,19 +128,28 @@
     --mx: 50%;
     --my: 50%;
     background: linear-gradient(
-      145deg,
-      rgba(66, 56, 30, 0.5) 0%,
-      rgba(36, 35, 32, 0.86) 45%,
-      rgba(24, 25, 29, 0.92) 100%
+      142deg,
+      rgba(74, 60, 26, 0.56) 0%,
+      rgba(32, 31, 30, 0.88) 46%,
+      rgba(18, 20, 25, 0.95) 100%
     );
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    border: 1px solid rgba(255, 201, 40, 0.38);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border: 1px solid rgba(255, 201, 40, 0.44);
     box-shadow:
-      0 16px 40px -14px rgba(0, 0, 0, 0.7),
-      0 0 32px -12px rgba(255, 201, 40, 0.28),
-      inset 0 1px 0 0 rgba(255, 232, 150, 0.28),
-      inset 0 -1px 0 0 rgba(0, 0, 0, 0.4);
+      0 20px 46px -16px rgba(0, 0, 0, 0.78),
+      0 0 36px -12px rgba(255, 201, 40, 0.32),
+      inset 0 1px 0 0 rgba(255, 236, 165, 0.36),
+      inset 0 -1px 0 0 rgba(0, 0, 0, 0.48);
+    transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gloss-card-gold:hover {
+    border-color: rgba(255, 214, 84, 0.62);
+    box-shadow:
+      0 24px 50px -16px rgba(0, 0, 0, 0.82),
+      0 0 42px -10px rgba(255, 201, 40, 0.42),
+      inset 0 1px 0 0 rgba(255, 244, 195, 0.42);
   }
 
   .gloss-card-gold::before {
@@ -302,10 +318,31 @@
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(255, 201, 40, 0.55) 35%,
-      rgba(165, 180, 252, 0.5) 65%,
+      rgba(255, 201, 40, 0.65) 35%,
+      rgba(165, 180, 252, 0.55) 65%,
       transparent 100%
     );
+  }
+
+  /* Smooth page entrance on route switch */
+  .page-fade-in {
+    animation: pageFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Luminous KPI value glow */
+  .ai-kpi-glow {
+    text-shadow: 0 0 24px rgba(255, 201, 40, 0.28);
+  }
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -328,23 +365,6 @@
   50% {
     transform: translate3d(4%, 3%, 0) rotate(3deg) scale(1.06);
     opacity: 0.8;
-  }
-}
-
-@keyframes snowFloat {
-  0% {
-    transform: translateY(-10px) translateX(0px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.6;
-  }
-  80% {
-    opacity: 0.4;
-  }
-  100% {
-    transform: translateY(100vh) translateX(20px);
-    opacity: 0;
   }
 }
 
