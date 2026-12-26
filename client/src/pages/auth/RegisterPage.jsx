@@ -4,6 +4,7 @@ import { Eye, EyeOff, UserPlus, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import AuroraLayout from '../../components/auth/AuroraLayout';
+import TaxIntelLogo from '../../components/common/TaxIntelLogo';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -71,12 +72,9 @@ export default function RegisterPage() {
       </button>
 
       <div className="flex flex-col items-center text-center mb-5">
-        <div className="w-11 h-11 rounded-2xl bg-sunshine flex items-center justify-center font-bold text-graphite text-lg mb-2.5 shadow-lg shadow-sunshine/25">
-          TI
-        </div>
-        <h1 className="text-xl font-bold text-cloud">Create TaxIntel Account</h1>
-        <p className="text-xs text-cloud-muted mt-1">
-          Unlock unlimited tax computations &amp; audit-ready reports
+        <TaxIntelLogo variant="full" markSize={48} className="mb-2.5" />
+        <p className="text-xs text-cloud-muted">
+          Create your account to unlock unlimited computations &amp; audit reports
         </p>
       </div>
 

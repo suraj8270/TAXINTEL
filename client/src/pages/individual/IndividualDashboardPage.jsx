@@ -53,9 +53,9 @@ export default function IndividualDashboardPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="p-4 rounded-2xl gloss-card">
-            <span className="text-[10px] uppercase text-cloud-subtle">Active Tax Year</span>
+            <span className="text-[10px] uppercase text-cloud-subtle">Active Financial Year</span>
             <p className="text-xl font-bold font-mono text-cloud mt-1">
-              {loading ? '...' : summary?.latestTaxYear || '2026-27'}
+              {loading ? '...' : `FY ${summary?.latestTaxYear || '2026-27'}`}
             </p>
           </div>
           <div className="p-4 rounded-2xl gloss-card">

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { ArrowLeft, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
+import TaxIntelLogo from '../../components/common/TaxIntelLogo';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -76,12 +77,9 @@ export default function LoginPage() {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Dashboard
         </button>
 
-        <div className="text-center mb-6">
-          <div className="w-11 h-11 rounded-xl bg-sunshine text-graphite font-extrabold text-base flex items-center justify-center mx-auto mb-3 shadow-lg shadow-sunshine/20">
-            TI
-          </div>
-          <h1 className="text-2xl font-bold text-cloud">Welcome to TaxIntel</h1>
-          <p className="text-xs text-cloud-muted mt-1">
+        <div className="text-center mb-6 flex flex-col items-center">
+          <TaxIntelLogo variant="full" markSize={52} className="mb-3" />
+          <p className="text-xs text-cloud-muted">
             Sign in for unlimited tax computations &amp; saved history
           </p>
         </div>

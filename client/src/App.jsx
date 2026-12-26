@@ -142,6 +142,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/business/tax-calculator"
+                element={
+                  <RoleGuard allowedRoles={['business']}>
+                    <IncomeTaxPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
                 path="/business/sales-invoices"
                 element={
                   <RoleGuard allowedRoles={['business']}>

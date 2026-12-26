@@ -44,7 +44,7 @@ export default function HistoryPage() {
                 {dbUser?.role === 'ca' ? 'All Client Computations' : 'Your Saved Computations'}
               </h2>
               <p className="text-xs text-cloud-muted">
-                Filter saved statutory computations by financial/tax year.
+                Filter saved statutory computations by Financial Year (Previous Year).
               </p>
             </div>
           </div>
@@ -54,12 +54,12 @@ export default function HistoryPage() {
             <select
               value={taxYear}
               onChange={(e) => setTaxYear(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-graphite border border-sunshine/50 text-xs font-semibold text-sunshine"
+              className="px-3 py-2 rounded-xl gloss-input text-xs font-semibold text-sunshine"
             >
-              <option value="all">All Tax Years</option>
-              <option value="2026-27">TY 2026–27</option>
-              <option value="2025-26">FY 2025–26</option>
-              <option value="2024-25">FY 2024–25</option>
+              <option value="all" className="bg-graphite text-cloud">All Financial Years</option>
+              <option value="2026-27" className="bg-graphite text-cloud">FY 2026–27 (AY 2027–28)</option>
+              <option value="2025-26" className="bg-graphite text-cloud">FY 2025–26 (AY 2026–27)</option>
+              <option value="2024-25" className="bg-graphite text-cloud">FY 2024–25 (AY 2025–26)</option>
             </select>
           </div>
         </div>

@@ -111,36 +111,67 @@ export default function HomeDashboardPage() {
       }
     >
       <div className="space-y-6">
-        {/* Hero Welcome Banner */}
-        <div className="rounded-2xl gloss-card-gold p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sunshine">
+        {/* Showstopping AI Hero Banner */}
+        <div className="rounded-3xl gloss-card-gold p-6 sm:p-8 flex flex-col xl:flex-row xl:items-center justify-between gap-7">
+          <div className="space-y-3 max-w-2xl">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full ai-status-pill text-[11px] font-mono uppercase tracking-wider text-sunshine">
+              <span className="ai-pulse-dot" />
               <Sparkles className="w-3.5 h-3.5" />
-              TY 2026–27 • Income-tax Act, 2025 &amp; CGST Act Ready
+              FY 2026–27 • Intelligent Indian Tax &amp; GST Suite
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-cloud tracking-tight">
-              Indian Tax &amp; GST Intelligence Dashboard
+            <h2 className="text-3xl sm:text-4xl font-extrabold ai-gradient-text tracking-tight leading-tight">
+              Smarter Tax &amp; GST Intelligence Dashboard
             </h2>
+            <div className="ai-shimmer-line w-48" />
             <p className="text-xs sm:text-sm text-cloud-muted leading-relaxed">
-              Run instant income tax comparisons, verify uploaded GST PDF invoices with 12-point
-              math &amp; GSTIN checksum audits, and export invoice-number-sorted Excel registers —
-              right from one dashboard.
+              Run 5-head income tax comparisons with ROR/RNOR/NRI &amp; city-based HRA rules, verify
+              uploaded GST PDF invoices with 12-point math &amp; Mod-36 checksum audits, and export
+              invoice-number-sorted Excel registers in one place.
             </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to="/calculator/income-tax"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl gloss-btn-primary text-xs"
+              >
+                <Calculator className="w-4 h-4" /> Launch 5-Head Calculator
+              </Link>
+              <Link
+                to="/calculator/gst"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl gloss-btn-secondary text-xs font-bold text-cloud"
+              >
+                <Receipt className="w-4 h-4 text-sunshine" /> Scan PDF Invoice
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl gloss-btn-secondary text-xs font-bold text-cloud"
+              >
+                <LogIn className="w-4 h-4 text-emerald-300" /> Sign In
+              </Link>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              to="/calculator/income-tax"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl gloss-btn-primary text-xs"
-            >
-              <Calculator className="w-4 h-4" /> Start Calculating
-            </Link>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl gloss-btn-secondary text-xs font-bold text-cloud"
-            >
-              <LogIn className="w-4 h-4 text-sunshine" /> Sign In / Save Data
-            </Link>
+          {/* Right-side AI Quick Metrics Console */}
+          <div className="grid grid-cols-2 gap-3 shrink-0 w-full xl:w-80 text-xs">
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 hover:border-sunshine/40 transition">
+              <span className="text-[9px] font-mono uppercase text-cloud-subtle block">Zero-Tax (New)</span>
+              <span className="text-lg font-extrabold font-mono text-sunshine">₹12.75L</span>
+              <span className="text-[10px] text-cloud-muted block">Salaried gross cap</span>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 hover:border-emerald-400/40 transition">
+              <span className="text-[9px] font-mono uppercase text-cloud-subtle block">CA Workbench</span>
+              <span className="text-lg font-extrabold font-mono text-emerald-300">10 Engines</span>
+              <span className="text-[10px] text-cloud-muted block">TDS, WDV, 44AB &amp; more</span>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 hover:border-indigo-400/40 transition">
+              <span className="text-[9px] font-mono uppercase text-cloud-subtle block">PDF Audit Scan</span>
+              <span className="text-lg font-extrabold font-mono text-indigo-300">12-Point</span>
+              <span className="text-[10px] text-cloud-muted block">Mod-36 &amp; math check</span>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 hover:border-sunshine/40 transition">
+              <span className="text-[9px] font-mono uppercase text-cloud-subtle block">Excel Output</span>
+              <span className="text-lg font-extrabold font-mono text-cloud">Sorted #</span>
+              <span className="text-[10px] text-cloud-muted block">Live =SUM() formulas</span>
+            </div>
           </div>
         </div>
 
@@ -148,10 +179,10 @@ export default function HomeDashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="rounded-2xl gloss-card p-5">
             <span className="text-[10px] font-mono uppercase text-cloud-subtle">
-              Default Tax Year
+              Default Financial Year
             </span>
-            <p className="text-2xl font-bold font-mono text-cloud mt-1">TY 2026–27</p>
-            <p className="text-[11px] text-cloud-muted mt-1">Also supports FY 2025–26 &amp; 24–25</p>
+            <p className="text-2xl font-bold font-mono text-cloud mt-1">FY 2026–27</p>
+            <p className="text-[11px] text-cloud-muted mt-1">AY 2027–28 • Also FY 25–26 &amp; 24–25</p>
           </div>
 
           <div className="rounded-2xl gloss-card-gold p-5">
@@ -202,33 +233,35 @@ export default function HomeDashboardPage() {
                 <Link
                   key={mod.to}
                   to={mod.to}
-                  className={`rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-0.5 ${
+                  className={`group rounded-2xl p-5 flex flex-col justify-between hover:-translate-y-1 ${
                     mod.highlight ? 'gloss-card-gold' : 'gloss-card'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition group-hover:scale-105 ${
                           mod.highlight
-                            ? 'bg-sunshine text-graphite shadow-md shadow-sunshine/30'
-                            : 'bg-black/35 border border-white/10 text-sunshine'
+                            ? 'bg-gradient-to-br from-amber-300 via-sunshine to-amber-500 text-graphite shadow-lg shadow-sunshine/35'
+                            : 'bg-black/45 border border-white/15 text-sunshine group-hover:border-sunshine/50'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-black/35 border border-white/10 text-sunshine">
+                      <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full ai-status-pill text-sunshine">
                         {mod.badge}
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-cloud">{mod.title}</h4>
+                    <h4 className="text-sm font-bold text-cloud group-hover:text-sunshine transition-colors">
+                      {mod.title}
+                    </h4>
                     <p className="text-xs text-cloud-muted mt-1.5 leading-relaxed">
                       {mod.description}
                     </p>
                   </div>
 
                   <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-sunshine">
-                    {mod.cta} <ArrowRight className="w-3.5 h-3.5" />
+                    {mod.cta} <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                   </span>
                 </Link>
               );

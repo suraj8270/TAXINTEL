@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User, Building2, ShieldCheck, ArrowRight, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
+import TaxIntelLogo from '../../components/common/TaxIntelLogo';
 
 const WORKSPACES = [
   {
@@ -68,12 +69,7 @@ export default function SelectWorkspacePage() {
   return (
     <div className="min-h-screen text-cloud flex flex-col justify-between p-6">
       <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-sunshine text-graphite font-extrabold flex items-center justify-center text-sm">
-            TI
-          </div>
-          <span className="text-base font-bold text-cloud">TaxIntel</span>
-        </div>
+        <TaxIntelLogo variant="compact" markSize={36} subtitle="WORKSPACE HUB" />
 
         <button
           type="button"
@@ -141,7 +137,7 @@ export default function SelectWorkspacePage() {
       </div>
 
       <div className="max-w-5xl w-full mx-auto text-[11px] font-mono text-cloud-subtle">
-        TY 2026–27 • FY 2025–26 • FY 2024–25
+        FY 2026–27 (AY 2027–28) • FY 2025–26 • FY 2024–25
       </div>
     </div>
   );

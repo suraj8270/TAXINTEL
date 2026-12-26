@@ -94,20 +94,20 @@ export default function AdvanceTaxPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-cloud-muted mb-1">
-                Tax Year
+                Financial Year (PY)
                 <InfoTooltip
-                  title="Tax Year (FY / TY)"
-                  whatIsIt="The financial/tax year for which advance tax installments are scheduled."
-                  whereToGet="Select the target year (e.g., TY 2026–27, FY 2025–26, FY 2024–25)."
+                  title="Financial Year (FY) / Previous Year (PY)"
+                  whatIsIt="The 12-month period (1 April – 31 March) for which advance tax installments are scheduled. Also called Previous Year."
+                  whereToGet="Select FY 2026–27 (AY 2027–28), FY 2025–26, or FY 2024–25."
                 />
               </label>
               <select
                 {...register('taxYear')}
-                className="w-full px-3 py-2 rounded-xl bg-graphite border border-sunshine/50 text-xs font-semibold text-sunshine"
+                className="w-full px-3 py-2 rounded-xl gloss-input text-xs font-semibold text-sunshine"
               >
-                <option value="2026-27">TY 2026–27</option>
-                <option value="2025-26">FY 2025–26</option>
-                <option value="2024-25">FY 2024–25</option>
+                <option value="2026-27" className="bg-graphite text-cloud">FY 2026–27 (AY 2027–28)</option>
+                <option value="2025-26" className="bg-graphite text-cloud">FY 2025–26 (AY 2026–27)</option>
+                <option value="2024-25" className="bg-graphite text-cloud">FY 2024–25 (AY 2025–26)</option>
               </select>
             </div>
             <div className="flex items-end pb-1.5">

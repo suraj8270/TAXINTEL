@@ -1,6 +1,6 @@
 import { toPaise } from './moneyUtils.js';
 import { getTaxConfig } from '../config/taxRules/taxYear2026_27.js';
-import { computeRegimeTax } from './incomeTaxEngine.js';
+import { computeRegimeTax, normalizeResidentialStatus } from './incomeTaxEngine.js';
 
 export function calculateBusinessPresumptiveTax(input = {}) {
   const taxYear = ['2024-25', '2025-26', '2026-27'].includes(input.taxYear)
@@ -11,7 +11,8 @@ export function calculateBusinessPresumptiveTax(input = {}) {
   const ageGroup = ['general', 'senior_60_79', 'super_senior_80_plus'].includes(input.ageGroup)
     ? input.ageGroup
     : 'general';
-  const residentialStatus = input.residentialStatus === 'non_resident' ? 'non_resident' : 'resident';
+  const residentialStatus = normalizeResidentialStatus(input.residentialStatus);
+  const isResident = residentialStatus === 'resident' || residentialStatus === 'rnor';
 
   const digitalTurnoverPaise =
     typeof input.digitalTurnoverPaise === 'number'
@@ -39,7 +40,7 @@ export function calculateBusinessPresumptiveTax(input = {}) {
 
   const limitRupees = cashWithinFivePct ? 30000000 : 20000000;
   const limitPaise = limitRupees * 100;
-  const eligiblePresumptive = residentialStatus === 'resident' && totalTurnoverPaise <= limitPaise;
+  const eligiblePresumptive = isResident && totalTurnoverPaise <= limitPaise;
 
   // 6% presumptive profit on digital turnover + 8% on cash turnover
   const digitalPresumptivePaise = Math.round(digitalTurnoverPaise * 0.06);
@@ -60,6 +61,9 @@ export function calculateBusinessPresumptiveTax(input = {}) {
   const eligible80CPaise = Math.min(toPaise(input.section80C ?? 0), caps.section80C);
   const max80D = ageGroup === 'general' ? caps.section80DGeneral : caps.section80DSenior;
   const eligible80DPaise = Math.min(toPaise(input.section80D ?? 0), max80D);
+  const otherOldDeductionsPaise = Array.isArray(input.otherDeductions)
+    ? input.otherDeductions.reduce((s, r) => s + toPaise(r?.amount ?? 0), 0)
+    : 0;
 
   const presumptiveTaxResult = computeRegimeTax({
     grossTotalIncomePaise: presumptiveProfitPaise + otherIncomePaise,
@@ -69,6 +73,7 @@ export function calculateBusinessPresumptiveTax(input = {}) {
     residentialStatus,
     eligible80CPaise,
     eligible80DPaise,
+    otherOldDeductionsPaise,
   });
 
   const actualTaxResult = computeRegimeTax({
@@ -79,6 +84,7 @@ export function calculateBusinessPresumptiveTax(input = {}) {
     residentialStatus,
     eligible80CPaise,
     eligible80DPaise,
+    otherOldDeductionsPaise,
   });
 
   const recommendedBasis =
@@ -88,8 +94,8 @@ export function calculateBusinessPresumptiveTax(input = {}) {
       : 'actual_books';
 
   let reason = '';
-  if (residentialStatus !== 'resident') {
-    reason = 'Non-residents are not eligible for presumptive taxation under Section 44AD / Section 58.';
+  if (!isResident) {
+    reason = 'Non-residents (NRI) are not eligible for presumptive taxation under Section 44AD / Section 58.';
   } else if (eligiblePresumptive) {
     reason = `Total turnover is within the ₹${(limitRupees / 10000000).toFixed(0)}Cr presumptive threshold (${digitalSharePct}% digital, ${cashSharePct}% cash).`;
   } else {
@@ -98,7 +104,9 @@ export function calculateBusinessPresumptiveTax(input = {}) {
 
   return {
     taxYear,
+    financialYear: taxYear,
     assessmentYear: config.assessmentYear,
+    residentialStatus,
     regime,
     recommendedBasis,
     eligibility: {

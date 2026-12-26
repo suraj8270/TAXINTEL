@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#232834"/>
+      <stop offset="100%" stop-color="#0C0E12"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="12" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE885"/>
+      <stop offset="48%" stop-color="#FFC928"/>
+      <stop offset="100%" stop-color="#E59800"/>
+    </linearGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE680"/>
+      <stop offset="50%" stop-color="#FFC928"/>
+      <stop offset="100%" stop-color="#E59800"/>
+    </linearGradient>
+    <linearGradient id="white" x1="14" y1="14" x2="40" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="border" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE066" stop-opacity="0.82"/>
+      <stop offset="52%" stop-color="#FFC928" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon Mark -->
+  <g transform="translate(8,8)">
+    <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#border)" stroke-width="1.6"/>
+    <path d="M17 18C17 15.8 18.8 14 21 14H33.5C35.2 14 36.6 15.4 36.6 17.1V20.5L26 46H17V18Z" fill="url(#white)" opacity="0.96"/>
+    <rect x="20.5" y="21" width="9" height="2.4" rx="1.2" fill="#181B22" opacity="0.82"/>
+    <rect x="20.5" y="26.5" width="6.5" height="2.4" rx="1.2" fill="#181B22" opacity="0.65"/>
+    <rect x="25" y="38" width="6" height="10" rx="2" fill="url(#gold)"/>
+    <rect x="33.5" y="31.5" width="6" height="16.5" rx="2" fill="url(#gold)"/>
+    <rect x="42" y="24" width="6" height="24" rx="2" fill="url(#gold)"/>
+    <path d="M13 38C12 49.5 29.5 55.5 44.5 48C49 45.7 52 42 52.5 38.5C50.5 43.2 46 46.8 39.5 49C26.5 53.5 14 48 13 38Z" fill="url(#gold)"/>
+    <path d="M46 9L47.7 13.8L52.5 15.5L47.7 17.2L46 22L44.3 17.2L39.5 15.5L44.3 13.8L46 9Z" fill="url(#gold)"/>
+  </g>
+
+  <!-- Wordmark TAXINTEL with crossbar-less geometric A -->
+  <text x="90" y="45" font-family="Inter, Segoe UI, Arial, sans-serif" font-weight="800" font-size="36" letter-spacing="2" fill="#F4F5F3">T</text>
+  <path d="M132 19L145 45H138.8L132 30.8L125.2 45H119L132 19Z" fill="#F4F5F3"/>
+  <text x="150" y="45" font-family="Inter, Segoe UI, Arial, sans-serif" font-weight="800" font-size="36" letter-spacing="2" fill="#F4F5F3">X</text>
+  <text x="180" y="45" font-family="Inter, Segoe UI, Arial, sans-serif" font-weight="800" font-size="36" letter-spacing="2" fill="url(#goldText)">INTEL</text>
+
+  <!-- Tagline PLAN • FILE • SAVE -->
+  <line x1="92" y1="60" x2="124" y2="60" stroke="#FFC928" stroke-opacity="0.7" stroke-width="1.2"/>
+  <text x="134" y="63.5" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" letter-spacing="3" fill="#B8BDC6">PLAN</text>
+  <circle cx="182" cy="60" r="2.2" fill="#FFC928"/>
+  <text x="192" y="63.5" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" letter-spacing="3" fill="#B8BDC6">FILE</text>
+  <circle cx="238" cy="60" r="2.2" fill="#FFC928"/>
+  <text x="248" y="63.5" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" letter-spacing="3" fill="#B8BDC6">SAVE</text>
+  <line x1="296" y1="60" x2="328" y2="60" stroke="#FFC928" stroke-opacity="0.7" stroke-width="1.2"/>
+</svg>

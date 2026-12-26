@@ -1,6 +1,6 @@
 import { toPaise } from './moneyUtils.js';
 import { getTaxConfig } from '../config/taxRules/taxYear2026_27.js';
-import { computeRegimeTax } from './incomeTaxEngine.js';
+import { computeRegimeTax, normalizeResidentialStatus } from './incomeTaxEngine.js';
 
 export function calculateFreelancerTax(input = {}) {
   const taxYear = ['2024-25', '2025-26', '2026-27'].includes(input.taxYear)
@@ -11,7 +11,8 @@ export function calculateFreelancerTax(input = {}) {
   const ageGroup = ['general', 'senior_60_79', 'super_senior_80_plus'].includes(input.ageGroup)
     ? input.ageGroup
     : 'general';
-  const residentialStatus = input.residentialStatus === 'non_resident' ? 'non_resident' : 'resident';
+  const residentialStatus = normalizeResidentialStatus(input.residentialStatus);
+  const isResident = residentialStatus === 'resident' || residentialStatus === 'rnor';
 
   // Support both { digitalReceipts, cashReceipts } and { grossReceipts, digitalReceiptShare }
   const hasSplitReceipts =
@@ -69,14 +70,27 @@ export function calculateFreelancerTax(input = {}) {
       ? Math.max(0, Math.round(input.actualExpensesPaise))
       : toPaise(input.actualExpenses ?? 0);
 
+  // Additional income heads (optional alongside PGBP receipts)
+  const salaryIncomePaise = toPaise(input.salaryIncome ?? 0);
+  const rawHouseProperty = Number(input.housePropertyIncome ?? 0);
+  const housePropertyPaise = Number.isFinite(rawHouseProperty) ? Math.round(rawHouseProperty * 100) : 0;
+  const capitalGainsPaise = toPaise(input.capitalGainsIncome ?? 0);
   const otherIncomePaise =
     typeof input.otherIncomePaise === 'number'
       ? Math.max(0, Math.round(input.otherIncomePaise))
       : toPaise(input.otherIncome ?? 0);
 
+  const extraOldIncomePaise =
+    salaryIncomePaise +
+    Math.max(-toPaise(200000), housePropertyPaise) +
+    capitalGainsPaise +
+    otherIncomePaise;
+  const extraNewIncomePaise =
+    salaryIncomePaise + Math.max(0, housePropertyPaise) + capitalGainsPaise + otherIncomePaise;
+
   const limitRupees = cashWithinFivePct ? 7500000 : 5000000;
   const limitPaise = limitRupees * 100;
-  const eligible44ADA = residentialStatus === 'resident' && grossReceiptsPaise <= limitPaise;
+  const eligible44ADA = isResident && grossReceiptsPaise <= limitPaise;
 
   const deemedProfitPaise = Math.round(grossReceiptsPaise * 0.5);
   const actualNetProfitPaise = Math.max(0, grossReceiptsPaise - actualExpensesPaise);
@@ -84,43 +98,55 @@ export function calculateFreelancerTax(input = {}) {
     ? deemedProfitPaise
     : actualNetProfitPaise;
 
+  const newStdDeductionPaise = salaryIncomePaise > 0 ? config.newRegime.standardDeductionSalariedPaise : 0;
+  const oldStdDeductionPaise = salaryIncomePaise > 0 ? config.oldRegime.standardDeductionSalariedPaise : 0;
+
   const caps = config.oldRegime.deductionCapsPaise;
   const eligible80CPaise = Math.min(toPaise(input.section80C ?? 0), caps.section80C);
   const max80D = ageGroup === 'general' ? caps.section80DGeneral : caps.section80DSenior;
   const eligible80DPaise = Math.min(toPaise(input.section80D ?? 0), max80D);
+  const otherOldDeductionsPaise = Array.isArray(input.otherDeductions)
+    ? input.otherDeductions.reduce((s, r) => s + toPaise(r?.amount ?? 0), 0)
+    : 0;
 
   const presumptiveNew = computeRegimeTax({
-    grossTotalIncomePaise: deemedProfitPaise + otherIncomePaise,
+    grossTotalIncomePaise: Math.max(0, deemedProfitPaise + extraNewIncomePaise),
     regime: 'new',
     taxYear,
     ageGroup,
     residentialStatus,
+    standardDeductionPaise: newStdDeductionPaise,
   });
   const presumptiveOld = computeRegimeTax({
-    grossTotalIncomePaise: deemedProfitPaise + otherIncomePaise,
+    grossTotalIncomePaise: Math.max(0, deemedProfitPaise + extraOldIncomePaise),
     regime: 'old',
     taxYear,
     ageGroup,
     residentialStatus,
+    standardDeductionPaise: oldStdDeductionPaise,
     eligible80CPaise,
     eligible80DPaise,
+    otherOldDeductionsPaise,
   });
 
   const actualNew = computeRegimeTax({
-    grossTotalIncomePaise: actualNetProfitPaise + otherIncomePaise,
+    grossTotalIncomePaise: Math.max(0, actualNetProfitPaise + extraNewIncomePaise),
     regime: 'new',
     taxYear,
     ageGroup,
     residentialStatus,
+    standardDeductionPaise: newStdDeductionPaise,
   });
   const actualOld = computeRegimeTax({
-    grossTotalIncomePaise: actualNetProfitPaise + otherIncomePaise,
+    grossTotalIncomePaise: Math.max(0, actualNetProfitPaise + extraOldIncomePaise),
     regime: 'old',
     taxYear,
     ageGroup,
     residentialStatus,
+    standardDeductionPaise: oldStdDeductionPaise,
     eligible80CPaise,
     eligible80DPaise,
+    otherOldDeductionsPaise,
   });
 
   const presumptiveActive = regime === 'old' ? presumptiveOld : presumptiveNew;
@@ -132,9 +158,9 @@ export function calculateFreelancerTax(input = {}) {
       : 'actual_books';
 
   let reason = '';
-  if (residentialStatus !== 'resident') {
+  if (!isResident) {
     reason =
-      'Non-residents are disqualified from presumptive taxation under Section 44ADA / Section 58; regular books apply.';
+      'Non-residents (NRI) are disqualified from presumptive taxation under Section 44ADA / Section 58; regular books apply.';
   } else if (eligible44ADA) {
     reason = `Gross receipts are within the ₹${(limitRupees / 100000).toFixed(0)}L Section 44ADA limit (${digitalReceiptShare}% digital, ${cashSharePct}% cash).`;
   } else {
@@ -143,6 +169,7 @@ export function calculateFreelancerTax(input = {}) {
 
   return {
     taxYear,
+    financialYear: taxYear,
     assessmentYear: config.assessmentYear,
     regime,
     residentialStatus,
@@ -167,6 +194,14 @@ export function calculateFreelancerTax(input = {}) {
       actualNetProfitPaise,
       effectiveBusinessIncomePaise,
       methodApplied: eligible44ADA ? 'presumptive_44ada' : 'regular_books_mandatory',
+    },
+    headsBreakdown: {
+      salaryIncomePaise,
+      housePropertyPaise,
+      businessPresumptivePaise: deemedProfitPaise,
+      businessActualPaise: actualNetProfitPaise,
+      capitalGainsPaise,
+      otherIncomePaise,
     },
     taxComputation: {
       newRegime: eligible44ADA ? presumptiveNew : actualNew,
