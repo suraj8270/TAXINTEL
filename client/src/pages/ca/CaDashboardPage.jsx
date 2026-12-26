@@ -16,11 +16,13 @@ import {
   Send,
 } from 'lucide-react';
 import api, { getApiErrorMessage } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
 import { paiseToINR } from '../../utils/formatCurrency';
 
 export default function CaDashboardPage() {
+  const { waitForRoleSync } = useAuth();
   const { showToast } = useNotification();
   const [queue, setQueue] = useState([]);
   const [inboxRequests, setInboxRequests] = useState([]);
@@ -38,6 +40,11 @@ export default function CaDashboardPage() {
   const loadWorkspaceData = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     try {
+      // Wait if optimistic switch to CA role is still saving on backend to avoid false 403 race
+      if (typeof waitForRoleSync === 'function') {
+        await waitForRoleSync();
+      }
+
       const [queueRes, reportRes, inboxRes] = await Promise.all([
         api.get('/ca/queue'),
         api.get('/reports/summary').catch(() => ({ data: null })),
@@ -49,6 +56,25 @@ export default function CaDashboardPage() {
         reportRes.data?.report || reportRes.data?.summary || reportRes.data || null
       );
     } catch (err) {
+      // Retry once silently if backend role sync lagged behind optimistic navigation
+      if (err?.response?.status === 403) {
+        try {
+          await api.put('/auth/role', { role: 'ca' });
+          const [queueRes, reportRes, inboxRes] = await Promise.all([
+            api.get('/ca/queue'),
+            api.get('/reports/summary').catch(() => ({ data: null })),
+            api.get('/ca-requests/inbox').catch(() => ({ data: { requests: [] } })),
+          ]);
+          setQueue(queueRes.data?.items || queueRes.data?.queue || []);
+          setInboxRequests(inboxRes.data?.requests || []);
+          setReportSummary(
+            reportRes.data?.report || reportRes.data?.summary || reportRes.data || null
+          );
+          return;
+        } catch {
+          // fall through to toast below
+        }
+      }
       showToast({
         type: 'error',
         title: 'CA Workspace Error',
@@ -57,7 +83,7 @@ export default function CaDashboardPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, waitForRoleSync]);
 
   useEffect(() => {
     loadWorkspaceData();

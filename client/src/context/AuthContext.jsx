@@ -73,6 +73,7 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(true);
   const inFlightSyncRef = useRef(new Map());
+  const roleSyncPromiseRef = useRef(Promise.resolve());
 
   const setDbUser = useCallback((nextUser) => {
     setDbUserState((prev) => {
@@ -325,10 +326,10 @@ export function AuthProvider({ children }) {
       role,
     };
 
-    // Optimistic instant workspace switch (0ms feel); persist to Render/Mongo in background
+    // Optimistic instant workspace switch (0ms feel); track promise so role-guarded views can wait cleanly
     setDbUser(optimisticUser);
 
-    api
+    const rolePromise = api
       .put('/auth/role', { role })
       .then(({ data }) => {
         if (data?.user) {
@@ -339,10 +340,18 @@ export function AuthProvider({ children }) {
         if (err?.response?.status === 403 || err?.response?.status === 400) {
           if (previousUser) setDbUser(previousUser);
         }
+      })
+      .finally(() => {
+        if (roleSyncPromiseRef.current === rolePromise) {
+          roleSyncPromiseRef.current = Promise.resolve();
+        }
       });
 
+    roleSyncPromiseRef.current = rolePromise;
     return optimisticUser;
   };
+
+  const waitForRoleSync = useCallback(() => roleSyncPromiseRef.current, []);
 
   const resetPassword = async (email) => {
     const cleanEmail = String(email || '').trim();
@@ -400,6 +409,7 @@ export function AuthProvider({ children }) {
         resetPassword,
         updateWorkspaceRole,
         selectRole: updateWorkspaceRole,
+        waitForRoleSync,
         signOutUser,
         logout: signOutUser,
         guestRemaining,
