@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, UserPlus, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -8,7 +8,8 @@ import TaxIntelLogo from '../../components/common/TaxIntelLogo';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { registerWithEmail, loginWithGoogle } = useAuth();
+  const { registerWithEmail, loginWithGoogle, isAuthenticated, loading, authError, clearAuthError } =
+    useAuth();
   const { showToast } = useNotification();
 
   const [fullName, setFullName] = useState('');
@@ -18,9 +19,18 @@ export default function RegisterPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      navigate('/select-workspace', { replace: true });
+    }
+  }, [loading, isAuthenticated, navigate]);
+
+  const displayError = errorMsg || authError;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    clearAuthError?.();
 
     if (password.length < 8) {
       setErrorMsg('Password must be at least 8 characters long.');
@@ -50,6 +60,7 @@ export default function RegisterPage() {
 
   const handleGoogleSignUp = async () => {
     setErrorMsg('');
+    clearAuthError?.();
     setSubmitting(true);
     try {
       const result = await loginWithGoogle();
@@ -79,10 +90,10 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      {errorMsg && (
+      {displayError && (
         <div className="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/30 flex items-start gap-2.5 text-xs text-red-200">
           <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
+          <span>{displayError}</span>
         </div>
       )}
 

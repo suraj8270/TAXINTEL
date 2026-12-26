@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { ArrowLeft, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
@@ -8,12 +8,21 @@ import TaxIntelLogo from '../../components/common/TaxIntelLogo';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { loginWithEmail, loginWithGoogle } = useAuth();
+  const { loginWithEmail, loginWithGoogle, isAuthenticated, loading, authError, clearAuthError } =
+    useAuth();
   const { showToast } = useNotification();
 
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      navigate('/select-workspace', { replace: true });
+    }
+  }, [loading, isAuthenticated, navigate]);
+
+  const displayError = errorMsg || authError;
 
   const { register, handleSubmit } = useForm({
     defaultValues: {
@@ -38,13 +47,14 @@ export default function LoginPage() {
 
   const onSubmit = async (values) => {
     setErrorMsg('');
+    clearAuthError?.();
     setSubmitting(true);
     try {
       const syncedUser = await loginWithEmail(values.email, values.password);
       showToast({
         type: 'success',
         title: 'Welcome Back',
-        message: `Signed in as ${syncedUser.fullName}`,
+        message: `Signed in as ${syncedUser?.fullName || values.email}`,
       });
       navigate('/select-workspace', { replace: true });
     } catch (err) {
@@ -56,6 +66,7 @@ export default function LoginPage() {
 
   const handleGoogleLogin = async () => {
     setErrorMsg('');
+    clearAuthError?.();
     setSubmitting(true);
     try {
       const syncedUser = await loginWithGoogle();
@@ -63,7 +74,7 @@ export default function LoginPage() {
       showToast({
         type: 'success',
         title: 'Google Sign-In Successful',
-        message: `Signed in as ${syncedUser.fullName}`,
+        message: `Signed in as ${syncedUser?.fullName || 'Taxpayer'}`,
       });
       navigate('/select-workspace', { replace: true });
     } catch (err) {
@@ -91,10 +102,10 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {errorMsg && (
+        {displayError && (
           <div className="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
-            <span>{errorMsg}</span>
+            <span>{displayError}</span>
           </div>
         )}
 

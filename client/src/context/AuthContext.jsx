@@ -23,6 +23,7 @@ const googleProvider = new GoogleAuthProvider();
 export function AuthProvider({ children }) {
   const [firebaseUser, setFirebaseUser] = useState(null);
   const [dbUser, setDbUser] = useState(null);
+  const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(true);
   const [guestRunsUsed, setGuestRunsUsed] = useState(() => {
     try {
@@ -57,25 +58,45 @@ export function AuthProvider({ children }) {
       setDbUser(data.user);
       return data.user;
     }
-    return null;
+
+    throw new Error('Backend /auth/sync did not return a user profile.');
   }, []);
 
   useEffect(() => {
+    let active = true;
+
+    const buildFallbackUser = (fbUser, role = 'individual') => ({
+      _id: fbUser.uid,
+      firebaseUid: fbUser.uid,
+      email: fbUser.email,
+      fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Taxpayer',
+      role,
+    });
+
     // Handle Google redirect sign-in result if popup fallback was used
     getRedirectResult(auth)
       .then(async (result) => {
-        if (result?.user) {
-          setFirebaseUser(result.user);
+        if (!active || !result?.user) return;
+        setAuthError('');
+        setFirebaseUser(result.user);
+        try {
           await syncWithBackend(result.user, {
             fullName: result.user.displayName || result.user.email?.split('@')[0] || 'Taxpayer',
           });
+        } catch {
+          if (active) setDbUser(buildFallbackUser(result.user));
+        } finally {
+          if (active) setLoading(false);
         }
       })
-      .catch(() => {
-        // Ignore when no redirect flow is pending
+      .catch((err) => {
+        if (active && err?.code && err.code !== 'auth/no-auth-event') {
+          setAuthError(err.message || 'Google redirect sign-in failed.');
+        }
       });
 
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (!active) return;
       setFirebaseUser(fbUser);
       if (!fbUser) {
         setDbUser(null);
@@ -86,19 +107,16 @@ export function AuthProvider({ children }) {
       try {
         await syncWithBackend(fbUser);
       } catch {
-        setDbUser({
-          _id: fbUser.uid,
-          firebaseUid: fbUser.uid,
-          email: fbUser.email,
-          fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Taxpayer',
-          role: 'individual',
-        });
+        if (active) setDbUser(buildFallbackUser(fbUser));
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [syncWithBackend]);
 
   const loginWithEmail = async (email, password) => {
@@ -280,6 +298,8 @@ export function AuthProvider({ children }) {
       value={{
         firebaseUser,
         dbUser,
+        authError,
+        clearAuthError: () => setAuthError(''),
         loading,
         isAuthenticated: Boolean(firebaseUser && dbUser),
         syncWithBackend,
