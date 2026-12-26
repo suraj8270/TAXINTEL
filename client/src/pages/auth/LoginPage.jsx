@@ -64,12 +64,12 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = async (opts = {}) => {
     setErrorMsg('');
     clearAuthError?.();
     setSubmitting(true);
     try {
-      const syncedUser = await loginWithGoogle();
+      const syncedUser = await loginWithGoogle(opts);
       if (syncedUser?.redirecting) return;
       showToast({
         type: 'success',
@@ -170,7 +170,7 @@ export default function LoginPage() {
 
         <button
           type="button"
-          onClick={handleGoogleLogin}
+          onClick={() => handleGoogleLogin()}
           disabled={submitting}
           className="w-full py-2.5 rounded-xl gloss-btn-secondary text-xs font-semibold text-cloud disabled:opacity-50"
         >

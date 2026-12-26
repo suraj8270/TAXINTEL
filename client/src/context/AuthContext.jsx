@@ -8,10 +8,11 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  browserPopupRedirectResolver,
   updateProfile,
   signOut,
 } from 'firebase/auth';
-import { auth } from '../services/firebase';
+import { auth, isSameOriginAuth } from '../services/firebase';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
@@ -76,7 +77,7 @@ export function AuthProvider({ children }) {
     });
 
     // Handle Google redirect sign-in result if popup fallback was used
-    getRedirectResult(auth)
+    getRedirectResult(auth, browserPopupRedirectResolver)
       .then(async (result) => {
         if (!active) return;
 
@@ -165,9 +166,23 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async ({ forceRedirect = false } = {}) => {
+    if (forceRedirect) {
+      try {
+        sessionStorage.setItem(GOOGLE_REDIRECT_FLAG, '1');
+      } catch {
+        // Ignore storage errors
+      }
+      await signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
+      return { redirecting: true };
+    }
+
     try {
-      const credential = await signInWithPopup(auth, googleProvider);
+      const credential = await signInWithPopup(
+        auth,
+        googleProvider,
+        browserPopupRedirectResolver
+      );
       const signedInUser = credential.user;
       setFirebaseUser(signedInUser);
 
@@ -187,18 +202,25 @@ export function AuthProvider({ children }) {
         return fallbackUser;
       }
     } catch (err) {
-      // Automatically fall back to redirect when browser blocks popups (mobile / strict browsers / in-app links)
       if (
         err?.code === 'auth/popup-blocked' ||
         err?.code === 'auth/operation-not-supported-in-this-environment'
       ) {
-        try {
-          sessionStorage.setItem(GOOGLE_REDIRECT_FLAG, '1');
-        } catch {
-          // Ignore storage errors
+        // Only auto-redirect when same-origin auth proxy is active; otherwise Edge/Safari drop cross-site storage
+        if (isSameOriginAuth) {
+          try {
+            sessionStorage.setItem(GOOGLE_REDIRECT_FLAG, '1');
+          } catch {
+            // Ignore storage errors
+          }
+          await signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
+          return { redirecting: true };
         }
-        await signInWithRedirect(auth, googleProvider);
-        return { redirecting: true };
+        const blockedErr = new Error(
+          'Pop-up was blocked by your browser. Click the pop-up icon (or lock icon) in your address bar → Allow pop-ups for this site → click Continue with Google again.'
+        );
+        blockedErr.code = 'auth/popup-blocked-cross-origin';
+        throw blockedErr;
       }
       throw err;
     }
