@@ -64,7 +64,8 @@ export async function syncUserProfile(req, res, next) {
     const requestedRole = req.body?.role || 'individual';
     const validRoles = ['individual', 'business', 'ca'];
     const defaultRole = validRoles.includes(requestedRole) ? requestedRole : 'individual';
-    const grantCaOnCreate = true;
+    // Only mark as listed CA profile once the user actually chooses the CA workspace
+    const grantCaOnCreate = defaultRole === 'ca';
 
     if (mongoose.connection.readyState !== 1) {
       return res.status(200).json({
@@ -191,6 +192,7 @@ export async function updateUserRole(req, res, next) {
     }
 
     req.user.role = role;
+    // Track CA directory listing accurately: add on CA entry, remove if switching away to keep fresh directory clean
     if (role === 'ca') {
       req.user.canAccessCa = true;
     }
