@@ -10,16 +10,29 @@ function getAllowedEmailsSet() {
   return list.length > 0 ? new Set(list.slice(0, 3)) : null;
 }
 
-function canAssignCaRole(email, currentRole = 'individual') {
-  if (currentRole === 'ca') return true;
+function isCaEmailAllowlisted(email) {
   const rawCaEmails = process.env.CA_ALLOWED_EMAILS || '';
   const caAllowed = rawCaEmails
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  const userEmail = String(email || '').trim().toLowerCase();
-  if (caAllowed.length > 0) return caAllowed.includes(userEmail);
-  return process.env.NODE_ENV !== 'production';
+  if (caAllowed.length === 0) return null; // no allowlist configured
+  return caAllowed.includes(String(email || '').trim().toLowerCase());
+}
+
+function userHasCaPrivilege(user) {
+  if (!user) return false;
+  if (user.role === 'ca' || user.canAccessCa === true) return true;
+  const allowlisted = isCaEmailAllowlisted(user.email);
+  return allowlisted === true;
+}
+
+function serializeUser(user) {
+  const obj = user?.toObject ? user.toObject() : { ...(user || {}) };
+  return {
+    ...obj,
+    canAccessCa: userHasCaPrivilege(obj),
+  };
 }
 
 export async function syncUserProfile(req, res, next) {
@@ -51,8 +64,10 @@ export async function syncUserProfile(req, res, next) {
     const requestedRole = req.body?.role || 'individual';
     const validRoles = ['individual', 'business', 'ca'];
     let defaultRole = validRoles.includes(requestedRole) ? requestedRole : 'individual';
-    // Prevent privilege escalation to CA workspace during initial /auth/sync
-    if (defaultRole === 'ca' && !canAssignCaRole(email, 'individual')) {
+    // Only allowlisted emails can start as CA on initial signup; everyone else starts as individual/business
+    const emailAllowlisted = isCaEmailAllowlisted(email);
+    const grantCaOnCreate = emailAllowlisted === true;
+    if (defaultRole === 'ca' && !grantCaOnCreate) {
       defaultRole = 'individual';
     }
 
@@ -66,6 +81,7 @@ export async function syncUserProfile(req, res, next) {
           email: email || 'user@taxintel.local',
           fullName: fallbackName,
           role: defaultRole,
+          canAccessCa: grantCaOnCreate,
         },
       });
     }
@@ -91,13 +107,17 @@ export async function syncUserProfile(req, res, next) {
       if (decoded.name && !existing.fullName) {
         updateFields.fullName = decoded.name;
       }
+      // Backfill persistent CA privilege flag for existing CA accounts / allowlisted emails
+      if (userHasCaPrivilege(existing) && !existing.canAccessCa) {
+        updateFields.canAccessCa = true;
+      }
 
       const updatedUser =
         Object.keys(updateFields).length > 0
           ? await User.findByIdAndUpdate(existing._id, { $set: updateFields }, { new: true })
           : existing;
 
-      return res.status(200).json({ success: true, user: updatedUser });
+      return res.status(200).json({ success: true, user: serializeUser(updatedUser) });
     }
 
     if (allowedSet) {
@@ -116,6 +136,7 @@ export async function syncUserProfile(req, res, next) {
       email: email || `${firebaseUid}@taxintel.local`,
       fullName: fallbackName,
       role: defaultRole,
+      canAccessCa: grantCaOnCreate,
     };
 
     const user = await User.findOneAndUpdate(
@@ -124,14 +145,14 @@ export async function syncUserProfile(req, res, next) {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    return res.status(200).json({ success: true, user });
+    return res.status(200).json({ success: true, user: serializeUser(user) });
   } catch (error) {
     if (error?.code === 11000) {
       try {
         const uid = (req.firebaseUser?.uid || req.body?.uid || '').trim();
         const found = uid ? await User.findOne({ firebaseUid: uid }) : null;
         if (found) {
-          return res.status(200).json({ success: true, user: found });
+          return res.status(200).json({ success: true, user: serializeUser(found) });
         }
       } catch {
         // fall through to global error handler
@@ -143,7 +164,7 @@ export async function syncUserProfile(req, res, next) {
 
 export async function getCurrentUser(req, res, next) {
   try {
-    res.status(200).json({ success: true, user: req.user });
+    res.status(200).json({ success: true, user: serializeUser(req.user) });
   } catch (error) {
     next(error);
   }
@@ -161,13 +182,13 @@ export async function updateUserRole(req, res, next) {
       });
     }
 
-    if (role === 'ca' && !canAssignCaRole(req.user?.email, req.user?.role)) {
-      const hasAllowlist = Boolean((process.env.CA_ALLOWED_EMAILS || '').trim());
+    const hasCaPrivilege = userHasCaPrivilege(req.user);
+
+    // Individual & Business users can switch freely between each other, but CANNOT enter CA Portal
+    if (role === 'ca' && !hasCaPrivilege) {
       return res.status(403).json({
         success: false,
-        message: hasAllowlist
-          ? 'CA workspace access is restricted to authorized Chartered Accountant emails.'
-          : 'CA role self-assignment is disabled in production. Configure CA_ALLOWED_EMAILS.',
+        message: 'Only CA accounts can access the CA workspace. You can switch freely between Individual and Business.',
       });
     }
 
@@ -176,16 +197,21 @@ export async function updateUserRole(req, res, next) {
         success: true,
         offlineMode: true,
         user: {
-          ...(req.user?.toObject ? req.user.toObject() : req.user),
+          ...serializeUser(req.user),
           role,
+          canAccessCa: hasCaPrivilege,
         },
       });
     }
 
     req.user.role = role;
+    // Preserve CA privilege when a CA temporarily visits Individual or Business
+    if (hasCaPrivilege) {
+      req.user.canAccessCa = true;
+    }
     await req.user.save();
 
-    res.status(200).json({ success: true, user: req.user });
+    res.status(200).json({ success: true, user: serializeUser(req.user) });
   } catch (error) {
     next(error);
   }

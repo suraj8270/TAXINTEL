@@ -269,7 +269,13 @@ export function AuthProvider({ children }) {
           };
       setDbUser(resolvedUser);
       return resolvedUser;
-    } catch {
+    } catch (err) {
+      // Never bypass server-side role denial (e.g., non-CA trying to enter CA Portal)
+      if (err?.response?.status === 403 || err?.response?.status === 400) {
+        throw new Error(
+          err?.response?.data?.message || 'You do not have permission to switch to this workspace.'
+        );
+      }
       const fallbackUser = {
         ...(dbUser || {}),
         email: dbUser?.email || firebaseUser?.email || 'user@taxintel.local',
@@ -328,6 +334,7 @@ export function AuthProvider({ children }) {
       value={{
         firebaseUser,
         dbUser,
+        canAccessCa: Boolean(dbUser?.canAccessCa || dbUser?.role === 'ca'),
         authError,
         clearAuthError: () => setAuthError(''),
         loading,

@@ -267,7 +267,7 @@ export default function CaDashboardPage() {
                   Your Computations &amp; Vouchers Review
                 </h2>
                 <p className="text-xs text-cloud-muted">
-                  Private to your account — approve or reject inline without resetting scroll position.
+                  Only items you explicitly send from History appear here — regular tax calculations stay out of the queue.
                 </p>
               </div>
             </div>
@@ -332,7 +332,7 @@ export default function CaDashboardPage() {
             </p>
           ) : filteredQueue.length === 0 ? (
             <div className="rounded-xl bg-black/25 border border-dashed border-white/15 p-10 text-center text-xs text-cloud-muted">
-              No client items match the current filter.
+              Review Queue is clean. Regular calculations stay in History — send an item from History only when you want to review/approve it.
             </div>
           ) : (
             <div className="space-y-2.5">

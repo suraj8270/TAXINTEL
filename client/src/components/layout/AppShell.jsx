@@ -62,7 +62,7 @@ const ROLE_NAV = {
 export default function AppShell({ pageTitle, children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, dbUser, signOutUser, logout, updateWorkspaceRole } = useAuth();
+  const { isAuthenticated, dbUser, canAccessCa, signOutUser, logout, updateWorkspaceRole } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -263,7 +263,9 @@ export default function AppShell({ pageTitle, children }) {
                 >
                   <option value="individual" className="bg-graphite text-cloud">Individual</option>
                   <option value="business" className="bg-graphite text-cloud">Business</option>
-                  <option value="ca" className="bg-graphite text-cloud">CA Portal</option>
+                  {canAccessCa && (
+                    <option value="ca" className="bg-graphite text-cloud">CA Portal</option>
+                  )}
                 </select>
                 <button
                   type="button"

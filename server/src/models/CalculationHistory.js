@@ -14,6 +14,11 @@ const calculationHistorySchema = new mongoose.Schema(
     netTaxPayablePaise: { type: Number, default: 0 },
     payload: { type: mongoose.Schema.Types.Mixed, default: {} },
     resultSnapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
+    submittedForReview: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     reviewStatus: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],

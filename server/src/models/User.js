@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
       enum: ['individual', 'business', 'ca'],
       default: 'individual',
     },
+    canAccessCa: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

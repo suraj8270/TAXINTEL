@@ -34,9 +34,13 @@ const WORKSPACES = [
 
 export default function SelectWorkspacePage() {
   const navigate = useNavigate();
-  const { dbUser, selectRole, updateWorkspaceRole, signOutUser } = useAuth();
+  const { dbUser, canAccessCa, selectRole, updateWorkspaceRole, signOutUser } = useAuth();
   const { showToast } = useNotification();
   const [selectingRole, setSelectingRole] = useState('');
+
+  const visibleWorkspaces = canAccessCa
+    ? WORKSPACES
+    : WORKSPACES.filter((ws) => ws.role !== 'ca');
 
   const handleSelect = async (workspace) => {
     if (selectingRole) return;
@@ -89,12 +93,14 @@ export default function SelectWorkspacePage() {
             Choose your workspace, {dbUser?.fullName || 'Taxpayer'}
           </h1>
           <p className="text-xs sm:text-sm text-cloud-muted mt-1">
-            You can switch between Individual, Business, and CA views anytime.
+            {canAccessCa
+              ? 'CA accounts can switch freely across Individual, Business, and CA workspaces.'
+              : 'You can switch freely between Individual and Business workspaces anytime.'}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {WORKSPACES.map((ws) => {
+        <div className={`grid grid-cols-1 ${visibleWorkspaces.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-5`}>
+          {visibleWorkspaces.map((ws) => {
             const Icon = ws.icon;
             const isCurrent = dbUser?.role === ws.role;
             const isBusy = selectingRole === ws.role;

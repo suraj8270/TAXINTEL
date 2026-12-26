@@ -10,8 +10,11 @@ export async function getCaReviewQueue(req, res, next) {
       return res.status(200).json({ success: true, items: [] });
     }
 
-    // Strict per-user privacy: every CA only sees their own personal computations & review state
-    const records = await CalculationHistory.find({ userId: req.user._id })
+    // Only explicitly submitted items appear in Review Queue (regular calculations stay in History only)
+    const records = await CalculationHistory.find({
+      userId: req.user._id,
+      submittedForReview: true,
+    })
       .sort({ createdAt: -1 })
       .limit(50)
       .populate('userId', 'fullName email role')
@@ -72,6 +75,29 @@ export async function submitCaReviewDecision(req, res, next) {
       return res.status(404).json({ success: false, message: 'Review item not found.' });
     }
 
+    res.status(200).json({ success: true, item: updated });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function submitCalculationForReview(req, res, next) {
+  try {
+    const id = req.params.id || req.body?.targetId;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid calculation ID.' });
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({ success: true });
+    }
+    const updated = await CalculationHistory.findOneAndUpdate(
+      { _id: id, userId: req.user._id },
+      { $set: { submittedForReview: true, reviewStatus: 'pending' } },
+      { new: true }
+    );
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Calculation record not found.' });
+    }
     res.status(200).json({ success: true, item: updated });
   } catch (error) {
     next(error);

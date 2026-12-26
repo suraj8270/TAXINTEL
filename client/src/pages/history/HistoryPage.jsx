@@ -1,16 +1,46 @@
 import { useEffect, useState } from 'react';
-import { History, Filter, Sparkles } from 'lucide-react';
-import api from '../../services/api';
+import { History, Filter, Sparkles, Send } from 'lucide-react';
+import api, { getApiErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useNotification } from '../../context/NotificationContext';
 import AppShell from '../../components/layout/AppShell';
 import InfoTooltip from '../../components/common/InfoTooltip';
 import { paiseToINR } from '../../utils/formatCurrency';
 
 export default function HistoryPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, canAccessCa } = useAuth();
+  const { showToast } = useNotification();
   const [items, setItems] = useState([]);
   const [taxYear, setTaxYear] = useState('all');
   const [loading, setLoading] = useState(false);
+  const [submittingId, setSubmittingId] = useState('');
+
+  const handleSubmitForReview = async (id) => {
+    setSubmittingId(id);
+    try {
+      await api.post(`/history/${id}/submit-review`);
+      setItems((prev) =>
+        prev.map((row) =>
+          row._id === id
+            ? { ...row, submittedForReview: true, reviewStatus: 'pending' }
+            : row
+        )
+      );
+      showToast({
+        type: 'success',
+        title: 'Sent to Review Queue',
+        message: 'This computation now appears in your Review Queue.',
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Submit Failed',
+        message: getApiErrorMessage(err, 'Could not send calculation to review queue.'),
+      });
+    } finally {
+      setSubmittingId('');
+    }
+  };
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -77,9 +107,12 @@ export default function HistoryPage() {
           ) : (
             <div className="divide-y divide-graphite-lighter/70 text-xs">
               {items.map((item) => {
+                const inReview = Boolean(item.submittedForReview);
                 const status = item.reviewStatus || 'pending';
                 const badgeClass =
-                  status === 'approved'
+                  !inReview
+                    ? 'bg-white/5 text-cloud-muted border-white/10'
+                    : status === 'approved'
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                     : status === 'rejected'
                       ? 'bg-red-500/15 text-red-300 border-red-500/30'
@@ -96,7 +129,7 @@ export default function HistoryPage() {
                         <span
                           className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${badgeClass}`}
                         >
-                          {status}
+                          {inReview ? status : 'history only'}
                         </span>
                       </div>
                       <p className="text-[11px] font-mono text-cloud-muted">
@@ -110,13 +143,26 @@ export default function HistoryPage() {
                       )}
                     </div>
 
-                    <div className="text-left sm:text-right font-mono shrink-0">
-                      <span className="block text-[10px] uppercase text-cloud-subtle">
-                        Net Tax / Liability
-                      </span>
-                      <span className="text-sm font-bold text-sunshine">
-                        {paiseToINR(item.netTaxPayablePaise || 0)}
-                      </span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      {canAccessCa && !inReview && (
+                        <button
+                          type="button"
+                          disabled={submittingId === item._id}
+                          onClick={() => handleSubmitForReview(item._id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg gloss-btn-secondary text-[10px] font-bold text-sunshine disabled:opacity-50"
+                        >
+                          <Send className="w-3 h-3" />
+                          {submittingId === item._id ? 'Sending...' : 'Send to Review'}
+                        </button>
+                      )}
+                      <div className="text-left sm:text-right font-mono">
+                        <span className="block text-[10px] uppercase text-cloud-subtle">
+                          Net Tax / Liability
+                        </span>
+                        <span className="text-sm font-bold text-sunshine">
+                          {paiseToINR(item.netTaxPayablePaise || 0)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 );
