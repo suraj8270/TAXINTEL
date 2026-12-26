@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -19,15 +19,69 @@ const AuthContext = createContext(null);
 
 const MAX_FREE_GUEST_RUNS = 5;
 const GUEST_STORAGE_KEY = 'taxintel_guest_runs';
+const USER_CACHE_KEY = 'taxintel_user_cache';
 const GOOGLE_REDIRECT_FLAG = 'taxintel_google_redirect_pending';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+function readCachedUser(uid = null) {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (uid && parsed.firebaseUid && parsed.firebaseUid !== uid) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user) {
+  try {
+    if (user) {
+      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(USER_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function buildQuickUser(fbUser, role = 'individual') {
+  const cached = readCachedUser(fbUser.uid);
+  if (cached) {
+    return {
+      ...cached,
+      email: fbUser.email || cached.email,
+      fullName: fbUser.displayName || cached.fullName || fbUser.email?.split('@')[0] || 'Taxpayer',
+    };
+  }
+  return {
+    _id: fbUser.uid,
+    firebaseUid: fbUser.uid,
+    email: fbUser.email,
+    fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Taxpayer',
+    role,
+  };
+}
+
 export function AuthProvider({ children }) {
   const [firebaseUser, setFirebaseUser] = useState(null);
-  const [dbUser, setDbUser] = useState(null);
+  const [dbUser, setDbUserState] = useState(() => readCachedUser());
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(true);
+  const inFlightSyncRef = useRef(new Map());
+
+  const setDbUser = useCallback((nextUser) => {
+    setDbUserState((prev) => {
+      const resolved = typeof nextUser === 'function' ? nextUser(prev) : nextUser;
+      writeCachedUser(resolved);
+      return resolved;
+    });
+  }, []);
+
   const [guestRunsUsed, setGuestRunsUsed] = useState(() => {
     try {
       const saved = Number(localStorage.getItem(GUEST_STORAGE_KEY) || 0);
@@ -43,38 +97,46 @@ export function AuthProvider({ children }) {
       return null;
     }
 
-    const token = await fbUser.getIdToken();
-    const { data } = await api.post(
-      '/auth/sync',
-      {
-        uid: fbUser.uid,
-        email: fbUser.email,
-        fullName: overrides.fullName || fbUser.displayName || '',
-        role: overrides.role,
-      },
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      }
-    );
-
-    if (data?.user) {
-      setDbUser(data.user);
-      return data.user;
+    // Deduplicate concurrent /auth/sync requests for the same UID
+    const cacheKey = `${fbUser.uid}:${overrides.role || ''}`;
+    if (inFlightSyncRef.current.has(cacheKey)) {
+      return inFlightSyncRef.current.get(cacheKey);
     }
 
-    throw new Error('Backend /auth/sync did not return a user profile.');
-  }, []);
+    const promise = (async () => {
+      const token = await fbUser.getIdToken();
+      const { data } = await api.post(
+        '/auth/sync',
+        {
+          uid: fbUser.uid,
+          email: fbUser.email,
+          fullName: overrides.fullName || fbUser.displayName || '',
+          role: overrides.role,
+        },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      if (data?.user) {
+        setDbUser(data.user);
+        return data.user;
+      }
+
+      throw new Error('Backend /auth/sync did not return a user profile.');
+    })().finally(() => {
+      inFlightSyncRef.current.delete(cacheKey);
+    });
+
+    inFlightSyncRef.current.set(cacheKey, promise);
+    return promise;
+  }, [setDbUser]);
 
   useEffect(() => {
     let active = true;
 
-    const buildFallbackUser = (fbUser, role = 'individual') => ({
-      _id: fbUser.uid,
-      firebaseUid: fbUser.uid,
-      email: fbUser.email,
-      fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Taxpayer',
-      role,
-    });
+    // Wake up Render free-tier backend silently before the user clicks Sign In
+    api.get('/health').catch(() => {});
 
     // Handle Google redirect sign-in result if popup fallback was used
     getRedirectResult(auth, browserPopupRedirectResolver)
@@ -100,15 +162,12 @@ export function AuthProvider({ children }) {
 
         setAuthError('');
         setFirebaseUser(result.user);
-        try {
-          await syncWithBackend(result.user, {
-            fullName: result.user.displayName || result.user.email?.split('@')[0] || 'Taxpayer',
-          });
-        } catch {
-          if (active) setDbUser(buildFallbackUser(result.user));
-        } finally {
-          if (active) setLoading(false);
-        }
+        // Optimistic instant entry — refresh full DB profile in background
+        setDbUser(buildQuickUser(result.user));
+        setLoading(false);
+        syncWithBackend(result.user, {
+          fullName: result.user.displayName || result.user.email?.split('@')[0] || 'Taxpayer',
+        }).catch(() => {});
       })
       .catch((err) => {
         try {
@@ -121,7 +180,7 @@ export function AuthProvider({ children }) {
         }
       });
 
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (!active) return;
       setFirebaseUser(fbUser);
       if (!fbUser) {
@@ -130,40 +189,29 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      try {
-        await syncWithBackend(fbUser);
-      } catch {
-        if (active) setDbUser(buildFallbackUser(fbUser));
-      } finally {
-        if (active) setLoading(false);
-      }
+      // Immediately unlock UI using cached/quick profile; sync DB silently in background
+      setDbUser((prev) => (prev && prev.firebaseUid === fbUser.uid ? prev : buildQuickUser(fbUser)));
+      setLoading(false);
+      syncWithBackend(fbUser).catch(() => {});
     });
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [syncWithBackend]);
+  }, [syncWithBackend, setDbUser]);
 
   const loginWithEmail = async (email, password) => {
     const cleanEmail = String(email || '').trim();
     const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
     const signedInUser = credential.user;
+    const quickUser = buildQuickUser(signedInUser);
     setFirebaseUser(signedInUser);
-
-    try {
-      return await syncWithBackend(signedInUser);
-    } catch {
-      const fallbackUser = {
-        _id: signedInUser.uid,
-        firebaseUid: signedInUser.uid,
-        email: signedInUser.email,
-        fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
-        role: 'individual',
-      };
-      setDbUser(fallbackUser);
-      return fallbackUser;
-    }
+    setDbUser(quickUser);
+    setLoading(false);
+    // Sync DB profile silently in background so Workspace Selection opens instantly
+    syncWithBackend(signedInUser).catch(() => {});
+    return quickUser;
   };
 
   const loginWithGoogle = async ({ forceRedirect = false } = {}) => {
@@ -184,23 +232,15 @@ export function AuthProvider({ children }) {
         browserPopupRedirectResolver
       );
       const signedInUser = credential.user;
+      const quickUser = buildQuickUser(signedInUser);
       setFirebaseUser(signedInUser);
-
-      try {
-        return await syncWithBackend(signedInUser, {
-          fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
-        });
-      } catch {
-        const fallbackUser = {
-          _id: signedInUser.uid,
-          firebaseUid: signedInUser.uid,
-          email: signedInUser.email,
-          fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
-          role: 'individual',
-        };
-        setDbUser(fallbackUser);
-        return fallbackUser;
-      }
+      setDbUser(quickUser);
+      setLoading(false);
+      // Sync DB profile silently in background so Workspace Selection opens instantly
+      syncWithBackend(signedInUser, {
+        fullName: signedInUser.displayName || signedInUser.email?.split('@')[0] || 'Taxpayer',
+      }).catch(() => {});
+      return quickUser;
     } catch (err) {
       if (
         err?.code === 'auth/popup-blocked' ||
@@ -249,24 +289,22 @@ export function AuthProvider({ children }) {
       }
     }
 
+    const quickUser = {
+      _id: createdUser.uid,
+      firebaseUid: createdUser.uid,
+      email: createdUser.email,
+      fullName: cleanName,
+      role: resolvedRole,
+    };
     setFirebaseUser(createdUser);
-
-    try {
-      return await syncWithBackend(createdUser, {
-        fullName: cleanName,
-        role: resolvedRole,
-      });
-    } catch {
-      const fallbackUser = {
-        _id: createdUser.uid,
-        firebaseUid: createdUser.uid,
-        email: createdUser.email,
-        fullName: cleanName,
-        role: resolvedRole,
-      };
-      setDbUser(fallbackUser);
-      return fallbackUser;
-    }
+    setDbUser(quickUser);
+    setLoading(false);
+    // Sync DB profile silently in background so Workspace Selection opens instantly
+    syncWithBackend(createdUser, {
+      fullName: cleanName,
+      role: resolvedRole,
+    }).catch(() => {});
+    return quickUser;
   };
 
   const updateWorkspaceRole = async (role) => {
@@ -275,42 +313,35 @@ export function AuthProvider({ children }) {
       throw new Error('Invalid workspace role selected.');
     }
 
-    try {
-      const { data } = await api.put('/auth/role', { role });
-      const resolvedUser = data?.user
-        ? { ...data.user, role }
-        : {
-            ...(dbUser || {}),
-            email: dbUser?.email || firebaseUser?.email || 'user@taxintel.local',
-            fullName:
-              dbUser?.fullName ||
-              firebaseUser?.displayName ||
-              firebaseUser?.email?.split('@')[0] ||
-              'Taxpayer',
-            role,
-          };
-      setDbUser(resolvedUser);
-      return resolvedUser;
-    } catch (err) {
-      // Never bypass server-side role denial (e.g., non-CA trying to enter CA Portal)
-      if (err?.response?.status === 403 || err?.response?.status === 400) {
-        throw new Error(
-          err?.response?.data?.message || 'You do not have permission to switch to this workspace.'
-        );
-      }
-      const fallbackUser = {
-        ...(dbUser || {}),
-        email: dbUser?.email || firebaseUser?.email || 'user@taxintel.local',
-        fullName:
-          dbUser?.fullName ||
-          firebaseUser?.displayName ||
-          firebaseUser?.email?.split('@')[0] ||
-          'Taxpayer',
-        role,
-      };
-      setDbUser(fallbackUser);
-      return fallbackUser;
-    }
+    const previousUser = dbUser;
+    const optimisticUser = {
+      ...(dbUser || {}),
+      email: dbUser?.email || firebaseUser?.email || 'user@taxintel.local',
+      fullName:
+        dbUser?.fullName ||
+        firebaseUser?.displayName ||
+        firebaseUser?.email?.split('@')[0] ||
+        'Taxpayer',
+      role,
+    };
+
+    // Optimistic instant workspace switch (0ms feel); persist to Render/Mongo in background
+    setDbUser(optimisticUser);
+
+    api
+      .put('/auth/role', { role })
+      .then(({ data }) => {
+        if (data?.user) {
+          setDbUser((cur) => ({ ...cur, ...data.user, role: cur?.role || role }));
+        }
+      })
+      .catch((err) => {
+        if (err?.response?.status === 403 || err?.response?.status === 400) {
+          if (previousUser) setDbUser(previousUser);
+        }
+      });
+
+    return optimisticUser;
   };
 
   const resetPassword = async (email) => {
@@ -331,6 +362,7 @@ export function AuthProvider({ children }) {
     }
     try {
       localStorage.removeItem(GUEST_STORAGE_KEY);
+      localStorage.removeItem(USER_CACHE_KEY);
       sessionStorage.clear();
     } catch {
       // Ignore storage errors

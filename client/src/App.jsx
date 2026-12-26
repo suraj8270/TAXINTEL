@@ -1,14 +1,14 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import MouseGlow from './components/common/MouseGlow';
+import SelectWorkspacePage from './pages/auth/SelectWorkspacePage';
 
 const HomeDashboardPage = lazy(() => import('./pages/dashboard/HomeDashboardPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
-const SelectWorkspacePage = lazy(() => import('./pages/auth/SelectWorkspacePage'));
 
 const IndividualDashboardPage = lazy(() => import('./pages/individual/IndividualDashboardPage'));
 const IncomeTaxPage = lazy(() => import('./pages/individual/IncomeTaxPage'));
@@ -27,6 +27,21 @@ const CaCalculatorsPage = lazy(() => import('./pages/ca/CaCalculatorsPage'));
 const FindCaPage = lazy(() => import('./pages/ca/FindCaPage'));
 const HistoryPage = lazy(() => import('./pages/history/HistoryPage'));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
+
+function WorkspacePreloader() {
+  const { isAuthenticated } = useAuth();
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const id = setTimeout(() => {
+      import('./pages/individual/IndividualDashboardPage');
+      import('./pages/business/BusinessDashboardPage');
+      import('./pages/ca/CaDashboardPage');
+      import('./pages/ca/FindCaPage');
+    }, 300);
+    return () => clearTimeout(id);
+  }, [isAuthenticated]);
+  return null;
+}
 
 function RouteFallback() {
   return (
@@ -62,6 +77,7 @@ export default function App() {
   return (
     <NotificationProvider>
       <AuthProvider>
+        <WorkspacePreloader />
         <BrowserRouter>
           <MouseGlow />
           <Suspense fallback={<RouteFallback />}>
