@@ -356,7 +356,7 @@ export function AuthProvider({ children }) {
       value={{
         firebaseUser,
         dbUser,
-        canAccessCa: Boolean(dbUser?.canAccessCa || dbUser?.role === 'ca'),
+        canAccessCa: true,
         authError,
         clearAuthError: () => setAuthError(''),
         loading,

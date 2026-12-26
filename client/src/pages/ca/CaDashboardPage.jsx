@@ -12,6 +12,8 @@ import {
   Search,
   Download,
   Clock,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import api, { getApiErrorMessage } from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
@@ -21,6 +23,10 @@ import { paiseToINR } from '../../utils/formatCurrency';
 export default function CaDashboardPage() {
   const { showToast } = useNotification();
   const [queue, setQueue] = useState([]);
+  const [inboxRequests, setInboxRequests] = useState([]);
+  const [inboxFilter, setInboxFilter] = useState('pending'); // 'pending' | 'replied' | 'approved' | 'rejected' | 'all'
+  const [replyMap, setReplyMap] = useState({});
+  const [replyingId, setReplyingId] = useState('');
   const [reportSummary, setReportSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState('');
@@ -32,11 +38,13 @@ export default function CaDashboardPage() {
   const loadWorkspaceData = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     try {
-      const [queueRes, reportRes] = await Promise.all([
+      const [queueRes, reportRes, inboxRes] = await Promise.all([
         api.get('/ca/queue'),
         api.get('/reports/summary').catch(() => ({ data: null })),
+        api.get('/ca-requests/inbox').catch(() => ({ data: { requests: [] } })),
       ]);
       setQueue(queueRes.data?.items || queueRes.data?.queue || []);
+      setInboxRequests(inboxRes.data?.requests || []);
       setReportSummary(
         reportRes.data?.report || reportRes.data?.summary || reportRes.data || null
       );
@@ -160,6 +168,66 @@ export default function CaDashboardPage() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
+
+  const handleInboxRespond = async (reqItem, status) => {
+    const id = reqItem._id;
+    const replyText = String(replyMap[id] || '').trim();
+    if (status === 'replied' && !replyText) {
+      showToast({
+        type: 'warning',
+        title: 'Reply Required',
+        message: 'Type a message before sending your reply.',
+      });
+      return;
+    }
+
+    setReplyingId(id);
+    try {
+      const { data } = await api.post(`/ca-requests/${id}/respond`, {
+        status,
+        reply: replyText || reqItem.caReply || '',
+      });
+      const updated = data?.request || { ...reqItem, status, caReply: replyText || reqItem.caReply };
+      setInboxRequests((prev) => prev.map((r) => (r._id === id ? updated : r)));
+      setReplyMap((prev) => ({ ...prev, [id]: '' }));
+      showToast({
+        type: 'success',
+        title:
+          status === 'replied'
+            ? 'Reply Sent'
+            : `Moved to ${status === 'approved' ? 'Approved' : 'Rejected'}`,
+        message: `Response sent privately to ${reqItem.senderName}.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Action Failed',
+        message: getApiErrorMessage(err, 'Could not respond to client request.'),
+      });
+    } finally {
+      setReplyingId('');
+    }
+  };
+
+  const inboxCounts = useMemo(() => {
+    return inboxRequests.reduce(
+      (acc, r) => {
+        const st = r.status || 'pending';
+        acc.total += 1;
+        if (st === 'approved') acc.approved += 1;
+        else if (st === 'rejected') acc.rejected += 1;
+        else if (st === 'replied') acc.replied += 1;
+        else acc.pending += 1;
+        return acc;
+      },
+      { total: 0, pending: 0, replied: 0, approved: 0, rejected: 0 }
+    );
+  }, [inboxRequests]);
+
+  const filteredInbox = useMemo(() => {
+    if (inboxFilter === 'all') return inboxRequests;
+    return inboxRequests.filter((r) => (r.status || 'pending') === inboxFilter);
+  }, [inboxRequests, inboxFilter]);
 
   const renderQueueCard = (item) => {
     const id = item._id || item.id;
@@ -480,6 +548,164 @@ export default function CaDashboardPage() {
           ) : (
             <div className="space-y-2.5">
               {filteredQueue.map(renderQueueCard)}
+            </div>
+          )}
+        </div>
+
+        {/* Client Review Requests & Messages Inbox (strictly sent to THIS CA) */}
+        <div id="ca-client-inbox" className="rounded-2xl gloss-card p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <MessageSquare className="w-5 h-5 text-sunshine" />
+              <div>
+                <h2 className="text-base font-bold text-cloud">
+                  Client Review Requests &amp; Messages Inbox
+                </h2>
+                <p className="text-xs text-cloud-muted">
+                  Private requests sent directly to your CA profile by Freelancers, Businesses, and Individuals.
+                </p>
+              </div>
+            </div>
+            <span className="text-[11px] font-mono text-sunshine px-3 py-1 rounded-full bg-sunshine/15 border border-sunshine/30">
+              {inboxCounts.pending} pending
+            </span>
+          </div>
+
+          <div className="inline-flex flex-wrap rounded-xl p-1 bg-black/35 border border-white/10 gap-1">
+            {[
+              { key: 'pending', label: `Pending (${inboxCounts.pending})` },
+              { key: 'replied', label: `Replied (${inboxCounts.replied})` },
+              { key: 'approved', label: `Approved (${inboxCounts.approved})` },
+              { key: 'rejected', label: `Rejected (${inboxCounts.rejected})` },
+              { key: 'all', label: `All (${inboxCounts.total})` },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setInboxFilter(tab.key)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                  inboxFilter === tab.key ? 'gloss-btn-primary' : 'text-cloud-muted hover:text-cloud'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {filteredInbox.length === 0 ? (
+            <div className="rounded-xl bg-black/25 border border-dashed border-white/15 p-8 text-center text-xs text-cloud-muted">
+              {inboxFilter === 'pending' && inboxCounts.total > 0
+                ? `No pending messages left — check Replied (${inboxCounts.replied}), Approved (${inboxCounts.approved}), or Rejected (${inboxCounts.rejected}).`
+                : 'No client requests in this section yet.'}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredInbox.map((reqItem) => {
+                const st = reqItem.status || 'pending';
+                const isBusy = replyingId === reqItem._id;
+                const senderClass =
+                  reqItem.senderType === 'Freelancer'
+                    ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+                    : reqItem.senderType === 'Business'
+                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                    : 'bg-white/10 text-cloud border-white/20';
+
+                return (
+                  <div
+                    key={reqItem._id}
+                    className="rounded-xl bg-black/25 border border-white/10 p-4 space-y-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-cloud">{reqItem.senderName}</span>
+                        <span className="text-[11px] font-mono text-cloud-subtle">
+                          ({reqItem.senderEmail})
+                        </span>
+                        <span
+                          className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded border font-semibold ${senderClass}`}
+                        >
+                          Sent by: {reqItem.senderType}
+                        </span>
+                        <span
+                          className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded ${
+                            st === 'approved'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : st === 'rejected'
+                              ? 'bg-red-500/20 text-red-300'
+                              : st === 'replied'
+                              ? 'bg-indigo-500/20 text-indigo-200'
+                              : 'bg-amber-500/20 text-amber-200'
+                          }`}
+                        >
+                          {st}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono text-cloud-subtle">
+                        {reqItem.createdAt ? new Date(reqItem.createdAt).toLocaleString('en-IN') : ''}
+                      </span>
+                    </div>
+
+                    {reqItem.calculationSummary && (
+                      <p className="text-[11px] font-mono text-sunshine">
+                        Attached Calculation: FY {reqItem.taxYear} • {reqItem.calculationSummary} ({paiseToINR(reqItem.amountPaise || 0)})
+                      </p>
+                    )}
+
+                    <p className="text-cloud leading-relaxed">
+                      <span className="text-cloud-subtle font-semibold">Client message: </span>
+                      {reqItem.message}
+                    </p>
+
+                    {reqItem.caReply && (
+                      <p className="text-[11px] text-emerald-300 italic">
+                        Your reply: {reqItem.caReply}
+                      </p>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        placeholder="Write a reply to the client..."
+                        value={replyMap[reqItem._id] || ''}
+                        onChange={(e) =>
+                          setReplyMap((prev) => ({ ...prev, [reqItem._id]: e.target.value }))
+                        }
+                        className="flex-1 px-3 py-1.5 rounded-lg gloss-input text-[11px] text-cloud"
+                      />
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleInboxRespond(reqItem, 'replied')}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl gloss-btn-secondary text-indigo-200 font-semibold disabled:opacity-50"
+                        >
+                          <Send className="w-3 h-3" /> Reply
+                        </button>
+                        {st !== 'approved' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleInboxRespond(reqItem, 'approved')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold hover:bg-emerald-500/30 transition disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                          </button>
+                        )}
+                        {st !== 'rejected' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleInboxRespond(reqItem, 'rejected')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-semibold hover:bg-red-500/30 transition disabled:opacity-50"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Reject
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

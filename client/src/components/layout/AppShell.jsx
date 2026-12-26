@@ -16,6 +16,7 @@ import {
   LogOut,
   Menu,
   X,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import GuestQuotaBanner from '../common/GuestQuotaBanner';
@@ -28,6 +29,7 @@ const ROLE_NAV = {
     { label: 'Income Tax', to: '/individual/income-tax', icon: Calculator },
     { label: 'Freelancer 44ADA', to: '/individual/freelancer', icon: Briefcase },
     { label: 'Advance Tax', to: '/individual/advance-tax', icon: CalendarClock },
+    { label: 'Ask a CA', to: '/find-ca', icon: MessageSquare },
     { label: 'History', to: '/history', icon: History },
     { label: 'Report', to: '/reports', icon: FileSpreadsheet },
   ],
@@ -39,6 +41,7 @@ const ROLE_NAV = {
     { label: 'Sec 58 / 44AD Tax', to: '/business/income-tax', icon: Building2 },
     { label: 'Tax Calculator', to: '/business/tax-calculator', icon: Calculator },
     { label: 'Business Profile', to: '/business/profile', icon: Building2 },
+    { label: 'Ask a CA', to: '/find-ca', icon: MessageSquare },
     { label: 'History', to: '/history', icon: History },
     { label: 'Report', to: '/reports', icon: FileSpreadsheet },
   ],
@@ -62,7 +65,7 @@ const ROLE_NAV = {
 export default function AppShell({ pageTitle, children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, dbUser, canAccessCa, signOutUser, logout, updateWorkspaceRole } = useAuth();
+  const { isAuthenticated, dbUser, signOutUser, logout, updateWorkspaceRole } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -263,9 +266,7 @@ export default function AppShell({ pageTitle, children }) {
                 >
                   <option value="individual" className="bg-graphite text-cloud">Individual</option>
                   <option value="business" className="bg-graphite text-cloud">Business</option>
-                  {canAccessCa && (
-                    <option value="ca" className="bg-graphite text-cloud">CA Portal</option>
-                  )}
+                  <option value="ca" className="bg-graphite text-cloud">CA Portal</option>
                 </select>
                 <button
                   type="button"

@@ -63,13 +63,8 @@ export async function syncUserProfile(req, res, next) {
 
     const requestedRole = req.body?.role || 'individual';
     const validRoles = ['individual', 'business', 'ca'];
-    let defaultRole = validRoles.includes(requestedRole) ? requestedRole : 'individual';
-    // Only allowlisted emails can start as CA on initial signup; everyone else starts as individual/business
-    const emailAllowlisted = isCaEmailAllowlisted(email);
-    const grantCaOnCreate = emailAllowlisted === true;
-    if (defaultRole === 'ca' && !grantCaOnCreate) {
-      defaultRole = 'individual';
-    }
+    const defaultRole = validRoles.includes(requestedRole) ? requestedRole : 'individual';
+    const grantCaOnCreate = true;
 
     if (mongoose.connection.readyState !== 1) {
       return res.status(200).json({
@@ -182,16 +177,7 @@ export async function updateUserRole(req, res, next) {
       });
     }
 
-    const hasCaPrivilege = userHasCaPrivilege(req.user);
-
-    // Individual & Business users can switch freely between each other, but CANNOT enter CA Portal
-    if (role === 'ca' && !hasCaPrivilege) {
-      return res.status(403).json({
-        success: false,
-        message: 'Only CA accounts can access the CA workspace. You can switch freely between Individual and Business.',
-      });
-    }
-
+    // All users can switch freely between Individual, Business, and CA workspaces
     if (mongoose.connection.readyState !== 1) {
       return res.status(200).json({
         success: true,
@@ -199,14 +185,13 @@ export async function updateUserRole(req, res, next) {
         user: {
           ...serializeUser(req.user),
           role,
-          canAccessCa: hasCaPrivilege,
+          canAccessCa: true,
         },
       });
     }
 
     req.user.role = role;
-    // Preserve CA privilege when a CA temporarily visits Individual or Business
-    if (hasCaPrivilege) {
+    if (role === 'ca') {
       req.user.canAccessCa = true;
     }
     await req.user.save();

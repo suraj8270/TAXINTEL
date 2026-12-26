@@ -24,6 +24,7 @@ const BusinessProfilePage = lazy(() => import('./pages/business/BusinessProfileP
 
 const CaDashboardPage = lazy(() => import('./pages/ca/CaDashboardPage'));
 const CaCalculatorsPage = lazy(() => import('./pages/ca/CaCalculatorsPage'));
+const FindCaPage = lazy(() => import('./pages/ca/FindCaPage'));
 const HistoryPage = lazy(() => import('./pages/history/HistoryPage'));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
 
@@ -201,6 +202,14 @@ export default function App() {
               />
 
               {/* Shared Authenticated History & Reports */}
+              <Route
+                path="/find-ca"
+                element={
+                  <AuthOnlyGuard>
+                    <FindCaPage />
+                  </AuthOnlyGuard>
+                }
+              />
               <Route
                 path="/history"
                 element={

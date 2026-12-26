@@ -34,13 +34,11 @@ const WORKSPACES = [
 
 export default function SelectWorkspacePage() {
   const navigate = useNavigate();
-  const { dbUser, canAccessCa, selectRole, updateWorkspaceRole, signOutUser } = useAuth();
+  const { dbUser, selectRole, updateWorkspaceRole, signOutUser } = useAuth();
   const { showToast } = useNotification();
   const [selectingRole, setSelectingRole] = useState('');
 
-  const visibleWorkspaces = canAccessCa
-    ? WORKSPACES
-    : WORKSPACES.filter((ws) => ws.role !== 'ca');
+  const visibleWorkspaces = WORKSPACES;
 
   const handleSelect = async (workspace) => {
     if (selectingRole) return;
@@ -93,9 +91,7 @@ export default function SelectWorkspacePage() {
             Choose your workspace, {dbUser?.fullName || 'Taxpayer'}
           </h1>
           <p className="text-xs sm:text-sm text-cloud-muted mt-1">
-            {canAccessCa
-              ? 'CA accounts can switch freely across Individual, Business, and CA workspaces.'
-              : 'You can switch freely between Individual and Business workspaces anytime.'}
+            You can switch freely between Individual, Business, and CA workspaces anytime.
           </p>
         </div>
 
